@@ -17,9 +17,52 @@
 - **Branch:** `feature/issue-1-scaffold`
 - **Depends on:** nothing. You can start now.
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Clear layers and Git rules let the whole pod work in parallel.
+- Five people will change this repo at the same time. Clear folders stop them from clashing.
+- Layers keep the rules safe. A database change never breaks the business rules.
+- Branch rules stop one person from breaking `main` for everyone.
+- You learn how real .NET teams set up a repo on day one.
+
+#### Example
+
+1. Asha clones the repo on Monday and runs `dotnet build`. It shows 2 warnings.
+2. She fixes them and opens a PR from `feature/issue-1-scaffold` to `dev`.
+3. CI turns green. The maintainer reviews and merges.
+4. On Tuesday, every member builds the same code with 0 warnings.
+
+#### The idea in simple words
+
+- The repo holds one **solution**: `GuSpace.sln`.
+- The solution holds about 10 **.NET projects**. Each `.csproj` folder builds one part, such as the API.
+- Do not confuse a .NET project with the capstone project. The capstone is the whole repo.
+- The parts sit in **layers**. An inner layer never knows about an outer layer.
+- Domain sits in the middle. It holds the rules and references nothing.
+- `Directory.Build.props` gives every .NET project the same settings. You write them once.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Api["GuSpace.Api<br/>HTTP endpoints"] --> App["GuSpace.Application<br/>use cases"]
+  Infra["GuSpace.Infrastructure<br/>database, queue, AI"] --> App
+  App --> Dom["GuSpace.Domain<br/>rules, references nothing"]
+  Api --> Infra
+```
+
+#### Words to know
+
+- **Branch rule:** A GitHub setting on `main` and `dev`. It blocks direct pushes and asks for a reviewed PR.
+- **Layer:** A group of code with one job: Domain (rules), Application (use cases), Infrastructure (database), Api (HTTP).
+- **.NET project (`.csproj`):** One folder of code that builds into one DLL or app, such as `GuSpace.Api`. Do not confuse it with the capstone project.
+- **Project reference:** A line in a `.csproj` that lets one .NET project use the code of another.
+- **Solution (`.sln`):** One file that lists every .NET project in the repo. `dotnet build` reads it to build them all.
+- **`Directory.Build.props`:** A settings file. Every .NET project below its folder reads it, so you set things like the .NET version once.
+- **`.editorconfig`:** Code style rules, such as spaces and naming. `dotnet format` checks your code against them.
+- **Pull request (PR):** A request to merge your branch into `dev`. Teammates review it, and CI tests it.
 
 #### What to build
 
@@ -32,10 +75,57 @@
 
 #### Files to create or update
 
-- `GuSpace.sln`: the solution file that lists every project
-- `Directory.Build.props`: shared build settings for every project
-- `.editorconfig`: code style rules that `dotnet format` checks
-- `README.md`: the project overview and quick start
+##### `GuSpace.sln`
+
+- **What it is:** The solution file. It lists every .NET project (each `.csproj` under `src/`, `tests/` and `tools/`).
+- **What goes inside:** Nothing to type by hand. The `dotnet sln` command adds and lists the .NET projects.
+- **Sample:** below.
+
+```text
+$ dotnet sln list
+Project(s)
+----------
+src/GuSpace.Domain/GuSpace.Domain.csproj
+src/GuSpace.Application/GuSpace.Application.csproj
+src/GuSpace.Infrastructure/GuSpace.Infrastructure.csproj
+src/GuSpace.Api/GuSpace.Api.csproj
+tests/GuSpace.UnitTests/GuSpace.UnitTests.csproj
+... and the rest
+```
+
+##### `Directory.Build.props`
+
+- **What it is:** Shared build settings that every .NET project in the repo reads.
+- **What goes inside:** The .NET version and the strict build rules. It already exists. Read it and keep it.
+- **Sample:** below.
+
+```xml
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>   <!-- every .NET project uses .NET 10 -->
+    <Nullable>enable</Nullable>                   <!-- the compiler warns about null -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>   <!-- a warning fails the build -->
+  </PropertyGroup>
+</Project>
+```
+
+##### `.editorconfig`
+
+- **What it is:** Code style rules that `dotnet format` checks.
+- **What goes inside:** Style rules for spaces, braces and names. It already exists. Fix your code, not the rules.
+- **Sample:** below.
+
+```ini
+[*.cs]
+indent_size = 4
+csharp_new_line_before_open_brace = all
+dotnet_style_qualification_for_field = false
+```
+
+##### `README.md`
+
+- **What it is:** The capstone overview and the quick start.
+- **What goes inside:** Check that each Quick start command works on a clean machine. Fix any step that fails.
 
 #### How this fits the project
 
@@ -67,12 +157,26 @@ dotnet list src/GuSpace.Domain package
 - Both `dotnet list` commands show no references.
 - A direct push to `main` fails. The branch rules ask for a PR.
 
+#### Common mistakes
+
+- Adding a reference from Domain to EF Core or to another .NET project.
+- Ignoring build warnings. They turn into bugs later.
+- Pushing straight to `main`. Always open a PR from a feature branch.
+- Committing `bin/`, `obj/` or `.env`. The `.gitignore` already blocks them.
+
 #### Hints
 
 - See every project with `dotnet sln list`.
 - Only the course lead can change branch rules. Ask them if a rule blocks your work.
 - `CONTRIBUTING.md` lists the branch and commit message rules.
 - Ask the maintainer to review your first PR together with you.
+
+#### Learn more
+
+- [dotnet sln command](https://learn.microsoft.com/dotnet/core/tools/dotnet-sln)
+- [Customize your build by folder](https://learn.microsoft.com/visualstudio/msbuild/customize-by-directory)
+- [dotnet format](https://learn.microsoft.com/dotnet/core/tools/dotnet-format)
+- [GitHub flow](https://docs.github.com/get-started/using-github/github-flow)
 
 #### Done when
 
@@ -90,9 +194,53 @@ dotnet list src/GuSpace.Domain package
 - **Branch:** `feature/issue-2-docker-compose`
 - **Depends on:** #1
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - One command gives everyone the same databases and message broker.
+- Without Docker, each member installs SQL Server by hand. Versions differ and setups break.
+- With Compose, one command starts the same database, queue and LLM on every laptop.
+- The API Dockerfile is the first step to the M8 production images.
+- You learn images, containers, volumes, ports and health checks.
+
+#### Example
+
+1. Ravi runs `docker compose --profile infra up -d` on a fresh laptop.
+2. After a minute, `docker compose ps` shows sqlserver and rabbitmq as `healthy`.
+3. He builds the API image. `whoami` inside it prints `app`, not `root`.
+4. He stops everything with `docker compose down`. His data stays in the volume.
+
+#### The idea in simple words
+
+- A **container** runs an app in a small, separate box with everything it needs.
+- An **image** is the packed app. A **Dockerfile** is the recipe that builds it.
+- Compose starts many containers together: here SQL Server, RabbitMQ and Ollama.
+- Every member gets the same database version with one command. Nobody installs SQL Server by hand.
+- A multi-stage Dockerfile builds with the big SDK image. It ships only the small runtime image.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  subgraph Build["Stage 1: sdk image"]
+    Src["source code"] --> Pub["dotnet publish"]
+  end
+  subgraph Run["Stage 2: aspnet image"]
+    Out["published files"] --> App["GuSpace.Api runs as user app"]
+  end
+  Pub --> Out
+```
+
+#### Words to know
+
+- **Docker image:** A packed app with everything it needs to run. A Dockerfile is the recipe for it.
+- **Docker Compose:** A tool that starts many containers from one file, `docker-compose.yml`, with one command.
+- **Multi-stage build:** A Dockerfile with two parts. The first builds the code. The second copies only the output.
+- **Non-root user:** A normal user inside the container. An attacker who breaks in then gets fewer rights.
+- **Message queue (RabbitMQ):** A post box between services. One service drops a message. Another picks it up later.
+- **Health check:** A small endpoint or command that answers "am I working?". Docker and Kubernetes call it.
+- **`.env` file:** Local settings and passwords. Git ignores it. `.env.example` shows the names with safe sample values.
 
 #### What to build
 
@@ -107,10 +255,61 @@ dotnet list src/GuSpace.Domain package
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Dockerfile`: the multi-stage Dockerfile for the API
-- `docker-compose.yml`: every container, with the `infra` and `full` profiles
-- `.dockerignore`: files that Docker must not copy into an image
-- `.env.example`: every setting with a safe sample value
+##### `src/GuSpace.Api/Dockerfile`
+
+- **What it is:** The multi-stage Dockerfile for the API.
+- **What goes inside:** Two stages. Build with the SDK image. Run with the small aspnet image as a normal user.
+- **Sample:** below.
+
+```dockerfile
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish src/GuSpace.Api -c Release -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app .
+USER $APP_UID
+ENTRYPOINT ["dotnet", "GuSpace.Api.dll"]
+```
+
+##### `docker-compose.yml`
+
+- **What it is:** Every container, with the `infra` and `full` profiles.
+- **What goes inside:** One block per container. Each block has a port, a volume, `.env` settings and a health check.
+- **Sample:** below.
+
+```yaml
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: [infra, full]
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}   # read from .env
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd ... -Q 'SELECT 1'"]
+```
+
+##### `.dockerignore`
+
+- **What it is:** Files that Docker must not copy into an image.
+- **What goes inside:** Folders that Docker must skip when it copies your code.
+- **Sample:** below.
+
+```text
+**/bin
+**/obj
+**/node_modules
+.env
+.git
+```
+
+##### `.env.example`
+
+- **What it is:** Every setting with a safe sample value.
+- **What goes inside:** Every setting name with a safe sample value. Real values go only in your own `.env`.
 
 #### How this fits the project
 
@@ -140,12 +339,25 @@ docker stop gu-space-api-test
 - `whoami` prints `app`, not `root`.
 - The health call returns `Healthy`.
 
+#### Common mistakes
+
+- Writing a password into `docker-compose.yml`. Read it from `.env`.
+- Running the container as root. Add `USER $APP_UID`.
+- Copying `bin/` and `obj/` into the image. Add them to `.dockerignore`.
+- Using `localhost` inside a container to reach another container. Use the service name, such as `sqlserver`.
+
 #### Hints
 
 - Add `USER $APP_UID` to the final stage. The .NET images define this user.
 - Copy the `.csproj` files and run `dotnet restore` first. Docker then caches the restore step.
 - Read a container's logs with `docker compose logs -f sqlserver`.
 - Start again from zero with `docker compose down -v`. This deletes the database volume.
+
+#### Learn more
+
+- [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/)
+- [Docker Compose overview](https://docs.docker.com/compose/)
+- [Containerize a .NET app](https://learn.microsoft.com/dotnet/core/docker/build-container)
 
 #### Done when
 
@@ -163,9 +375,45 @@ docker stop gu-space-api-test
 - **Branch:** `feature/issue-3-ci-gatekeeper`
 - **Depends on:** #1
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - CI catches broken builds, bad formatting and failing tests before review.
+- People forget to run tests before a push. CI never forgets.
+- A red check stops a broken change from reaching `dev`.
+- Reviewers then spend their time on design, not on spaces and typos.
+- You learn GitHub Actions, the tool most .NET teams use.
+
+#### Example
+
+1. Meera pushes a file with bad spacing and opens a PR.
+2. The `backend` check turns red at the `dotnet format` step.
+3. She runs `dotnet format` on her laptop and pushes again.
+4. The check turns green. GitHub now allows the merge.
+
+#### The idea in simple words
+
+- **CI** builds and tests every PR on a fresh GitHub machine.
+- A green check means the code builds, the format is right and all tests pass.
+- A red check blocks the merge. You fix the code and push again.
+- CI catches "it works on my laptop" problems before review.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Push["You push a branch"] --> PR["Open a PR to dev"]
+  PR --> CI{"CI: build, format, tests, lint"}
+  CI -- red --> Fix["Fix and push again"] --> CI
+  CI -- green --> Review["Maintainer reviews"] --> Merge["Merge into dev"]
+```
+
+#### Words to know
+
+- **CI (continuous integration):** GitHub Actions builds and tests every PR on a clean machine. A red check blocks the merge.
+- **Pull request (PR):** A request to merge your branch into `dev`. Teammates review it, and CI tests it.
+- **Branch rule:** A GitHub setting on `main` and `dev`. It blocks direct pushes and asks for a reviewed PR.
 
 #### What to build
 
@@ -176,7 +424,24 @@ docker stop gu-space-api-test
 
 #### Files to create or update
 
-- `.github/workflows/ci.yml`: the CI pipeline that runs on every PR
+##### `.github/workflows/ci.yml`
+
+- **What it is:** The CI pipeline that runs on every PR.
+- **What goes inside:** Jobs and steps that GitHub runs on every PR. Each step is one command.
+- **Sample:** below.
+
+```yaml
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet build -c Release
+      - run: dotnet format --verify-no-changes
+      - run: dotnet test -c Release
+```
 
 #### How this fits the project
 
@@ -206,11 +471,22 @@ cd web/gu-space-web && npx ng lint
 - GitHub blocks the merge until the check passes.
 - Close the test PR and delete the branch.
 
+#### Common mistakes
+
+- Renaming a job. The branch rule looks for the old name and waits forever.
+- Skipping tests in CI to get a green check.
+- Pushing without running `dotnet format` and `dotnet test` on your laptop first.
+
 #### Hints
 
 - Run the CI commands on your laptop before you push: `dotnet format` and `dotnet test`.
 - Open a failed run in the Actions tab. Then open the failed step to read its log.
 - Keep job names stable. Branch rules match required checks by name.
+
+#### Learn more
+
+- [GitHub Actions quickstart](https://docs.github.com/actions/writing-workflows/quickstart)
+- [dotnet format](https://learn.microsoft.com/dotnet/core/tools/dotnet-format)
 
 #### Done when
 
@@ -228,10 +504,48 @@ cd web/gu-space-web && npx ng lint
 - **Branch:** `feature/issue-4-chat-domain-model`
 - **Depends on:** #1
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Chat rules belong in the domain.
 - There they are easy to test.
+- A student who posts in an announcement channel breaks trust in official notices.
+- Mentions must come from the text, not from a list the client sends.
+- The API, the live hub and the notifier all call these rules.
+- You learn entities, enums, records, parsers, exceptions and unit tests.
+
+#### Example
+
+1. Riya signs up with riya@gmail.com. `UniversityEmail` rejects it. Her university address works.
+2. Riya posts in the CSE 2nd-year channel. She is a member, so the post works.
+3. She posts in the Exam Notices announcement channel. The domain throws an error.
+4. She edits her message after 20 minutes. The domain throws `EditWindowClosedException`.
+5. `MentionParser` finds `@arjun` in her text and raises `UserMentioned`.
+
+#### The idea in simple words
+
+- The **domain** is the heart of GU-space. It holds the business rules in plain C#.
+- An **entity** has an id and changes over time. A **value object** is a value, such as Money.
+- Each rule lives in a method. The method checks the rule and then changes the state.
+- Setters stay private. Nobody can skip a rule from outside.
+- Unit tests prove each rule. They run in milliseconds with no database.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Call["Caller asks for a change"] --> Method["Entity method"]
+  Method --> Check{"Rule OK?"}
+  Check -- no --> Ex["Throw a domain exception"]
+  Check -- yes --> State["Change state"] --> Event["Raise a domain event"]
+```
+
+#### Words to know
+
+- **Entity:** A thing with an id that lives over time, such as an order or a booking.
+- **Enum:** A fixed list of named values, such as `Pending`, `Active` and `Closed`.
+- **xUnit `[Theory]`:** One test method that runs once for each row of data you give it.
 
 #### What to build
 
@@ -251,8 +565,33 @@ cd web/gu-space-web && npx ng lint
 
 #### Files to create or update
 
-- `src/GuSpace.Domain/**`: entities, value objects, rules and events
-- `tests/GuSpace.UnitTests/Domain/**`: unit tests for the domain rules
+##### `src/GuSpace.Domain/**`
+
+- **What it is:** Entities, value objects, rules and events.
+- **What goes inside:** Entities, value objects, enums, exceptions and events. Each rule sits in a method.
+- **Sample:** below.
+
+```csharp
+public sealed record Money(decimal Amount, string Currency = "INR")
+{
+    public static Money Of(decimal amount) =>
+        amount < 0 ? throw new ArgumentOutOfRangeException(nameof(amount)) : new(amount);
+}
+```
+
+##### `tests/GuSpace.UnitTests/Domain/**`
+
+- **What it is:** Unit tests for the domain rules.
+- **What goes inside:** Entities, value objects, enums, exceptions and events. Each rule sits in a method.
+- **Sample:** below.
+
+```csharp
+public sealed record Money(decimal Amount, string Currency = "INR")
+{
+    public static Money Of(decimal amount) =>
+        amount < 0 ? throw new ArgumentOutOfRangeException(nameof(amount)) : new(amount);
+}
+```
 
 #### How this fits the project
 
@@ -273,12 +612,24 @@ dotnet test --filter Domain
 
 - All tests pass.
 
+#### Common mistakes
+
+- Public setters. Any code can then put an entity in a bad state.
+- Using `double` for money. Use `decimal`.
+- Putting EF Core attributes or HTTP code in Domain.
+- Testing only the happy path. Test every rule that must say no.
+
 #### Hints
 
 - Keep setters private. Change state only through methods that check the rules.
 - Use a `record` for each value object.
 - Name tests like `PlaceOrder_WhenClosed_Throws`. The name then tells the rule.
 - Write the failing test first. Then make it pass.
+
+#### Learn more
+
+- [C# records](https://learn.microsoft.com/dotnet/csharp/fundamentals/types/records)
+- [Unit testing C# with xUnit](https://learn.microsoft.com/dotnet/core/testing/unit-testing-csharp-with-xunit)
 
 #### Done when
 
@@ -297,10 +648,49 @@ dotnet test --filter Domain
 - **Branch:** `feature/issue-5-directory`
 - **Depends on:** #1
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - The M5 models need one term of labelled chat.
 - The live demo needs a steady stream of messages.
+- A new chat app has no messages. The models need a term of labelled chat.
+- The live demo needs messages that keep arriving.
+- Exam weeks, holidays and spam floods make the data look real.
+- You learn CSV writing, async streams, seeds, LINQ and the options pattern.
+
+#### Example
+
+1. `DataGen generate --seed 42` writes 4 departments, 4 years and 3 sections.
+2. It writes 14 weeks of messages. "Assignment 3 due Friday 5 pm" gets the label deadline.
+3. Exam week shows 3 times more questions.
+4. `DataGen simulate` replays messages live. The demo channel fills on its own.
+
+#### The idea in simple words
+
+- Models learn from history. A new app has no history, so you generate it.
+- The **importer** reads real CSV files. It reports bad rows and keeps going.
+- The **generator** makes realistic data from simple rules and a seed.
+- The same seed gives the same data. Every member and CI then get identical numbers.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  CSV["real CSV file"] --> Imp["DataGen import"] --> Clean["clean rows"]
+  Imp --> Bad["bad rows report"]
+  Rules["rules + seed 42"] --> Gen["DataGen generate"] --> Hist["data/generated"]
+  Clean --> DB[("database seed")]
+  Hist --> DB
+  Hist --> ML["M5 model training"]
+```
+
+#### Words to know
+
+- **Seed:** A start number for the random generator. The same seed gives the same data every time.
+- **CSV file:** A text file with one row per line and commas between the values.
+- **Options pattern:** Read a section of `appsettings.json` into a typed C# class, and inject that class.
+- **LINQ:** C# query methods such as `Where`, `GroupBy` and `Average` that work on lists and on the database.
 
 #### What to build
 
@@ -316,7 +706,21 @@ dotnet test --filter Domain
 
 #### Files to create or update
 
-- `tools/GuSpace.DataGen/**`: the data generator and import commands
+##### `tools/GuSpace.DataGen/**`
+
+- **What it is:** The data generator and import commands.
+- **What goes inside:** Commands for `import` and `generate`, the generator rules and a LINQ summary.
+- **Sample:** below.
+
+```csharp
+var rng = new Random(seed);   // same seed, same data
+foreach (var day in days)
+{
+    var season = SeasonFactor(day);          // your rule
+    var noise = 1 + (rng.NextDouble() - 0.5) * 0.1;
+    rows.Add(new Row(day, basePrice * season * (decimal)noise));
+}
+```
 
 #### How this fits the project
 
@@ -338,11 +742,23 @@ dotnet run --project tools/GuSpace.DataGen -- generate --seed 42 --out data/gene
 
 - The command ends with no errors and prints a summary.
 
+#### Common mistakes
+
+- Calling `new Random()` with no seed. The data changes on every run.
+- Loading a big file into memory at once. Stream it line by line.
+- Committing large generated files to Git.
+- Making data with no pattern. A model cannot learn from pure noise.
+
 #### Hints
 
 - Pass the seed to `new Random(seed)`. The same seed then gives the same data.
 - Read big files line by line with `File.ReadLines`. Do not load the whole file.
 - Commit only a small sample file. Keep generated data out of Git.
+
+#### Learn more
+
+- [Options pattern in .NET](https://learn.microsoft.com/dotnet/core/extensions/options)
+- [LINQ overview](https://learn.microsoft.com/dotnet/csharp/linq/)
 
 #### Done when
 
@@ -363,9 +779,49 @@ dotnet run --project tools/GuSpace.DataGen -- generate --seed 42 --out data/gene
 - **Branch:** `feature/issue-6-schema`
 - **Depends on:** #4, #2
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - A good schema keeps members, messages and permissions correct at the lowest level.
+- Deleting a user must not delete their old messages. Others still need them.
+- Unique keys stop the same person joining a space twice.
+- The `MessageWords` table makes search fast without a search server.
+- You learn keys, delete rules, unique indexes, word tables and migrations.
+
+#### Example
+
+1. The pod adds `InitialCreate` with Spaces, Channels, Messages and 7 more tables.
+2. A test adds Riya to the CSE space twice. The unique key rejects the second row.
+3. An admin deletes a user. The user's messages stay.
+4. A search for "viva" uses the index on `MessageWords.Word`.
+
+#### The idea in simple words
+
+- The **schema** is the shape of the database: tables, columns, keys and rules.
+- You write C# classes and settings. EF Core turns them into SQL through a **migration**.
+- Constraints stop bad data even when the C# code has a bug.
+- Indexes make the common searches fast.
+- Each migration is one small, named step. Git keeps the history.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Cls["C# entities + Fluent API"] --> Add["dotnet ef migrations add"]
+  Add --> Mig["migration file"] --> Upd["dotnet ef database update"]
+  Upd --> DB[("SQL Server tables, keys, indexes")]
+```
+
+#### Words to know
+
+- **Migration:** A C# file that EF Core turns into SQL. It changes the database one step at a time.
+- **Constraint:** A rule inside the database, such as "amount above 0". The database rejects rows that break it.
+- **DbContext:** The EF Core class that connects your C# classes to the database tables.
+- **Fluent API:** C# code that sets table rules, such as keys, lengths and indexes, in one place.
+- **Foreign key:** A column that points to a row in another table. The database blocks links to missing rows.
+- **`RowVersion`:** A column that SQL Server changes on every update. EF Core uses it to spot a clash.
+- **Index:** A sorted lookup on some columns. It makes searches fast, like the index at the back of a book.
 
 #### What to build
 
@@ -380,8 +836,28 @@ dotnet run --project tools/GuSpace.DataGen -- generate --seed 42 --out data/gene
 
 #### Files to create or update
 
-- `src/GuSpace.Infrastructure/Persistence/**`: the DbContext, table settings and migrations
-- `docs/er-diagram.png`: the database diagram
+##### `src/GuSpace.Infrastructure/Persistence/**`
+
+- **What it is:** The DbContext, table settings and migrations.
+- **What goes inside:** The DbContext and one configuration class per table, with keys, lengths, indexes and rules.
+- **Sample:** below.
+
+```csharp
+public sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
+{
+    public void Configure(EntityTypeBuilder<Message> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.ToTable(t => t.HasCheckConstraint("CK_Message_Positive", "[Quantity] > 0"));
+    }
+}
+```
+
+##### `docs/er-diagram.png`
+
+- **What it is:** The database diagram.
+- **What goes inside:** A picture of every table and the links between them. Export it from SSMS or draw.io.
 
 #### How this fits the project
 
@@ -416,12 +892,24 @@ docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -
 
 - The table list shows every entity.
 
+#### Common mistakes
+
+- Editing a migration that someone already applied. Add a new one.
+- Forgetting delete rules. One delete then removes rows you wanted to keep.
+- Skipping indexes on columns you search by.
+- Storing money as `float`. Use `decimal(18,2)`.
+
 #### Hints
 
 - Put each table's settings in its own `IEntityTypeConfiguration<T>` class.
 - Add a migration: `dotnet ef migrations add InitialCreate --project src/GuSpace.Infrastructure --startup-project src/GuSpace.Api`.
 - Read the SQL before you apply it: `dotnet ef migrations script`.
 - Remove a migration that you have not pushed: `dotnet ef migrations remove`.
+
+#### Learn more
+
+- [EF Core overview](https://learn.microsoft.com/ef/core/)
+- [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)
 
 #### Done when
 
@@ -438,10 +926,50 @@ docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -
 - **Branch:** `feature/issue-7-unread-count`
 - **Depends on:** #6
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Badges and digests need fast numbers.
 - Let the database do the heavy work.
+- Every screen shows unread badges. They must load fast.
+- A digest needs counts, top senders and deadlines in one call.
+- `fn_ReadableChannels` gives one safe answer to "what may this user read?".
+- You learn views, procedures, table functions and query plans.
+
+#### Example
+
+1. `vw_UnreadCounts` shows Riya 12 unread in CSE 2nd year and 3 in Placements.
+2. `EXEC sp_ChannelDigest @ChannelId = 5, @Since = '2026-12-16'` returns 84 messages, 3 top senders and 2 deadlines.
+3. `SELECT * FROM dbo.fn_ReadableChannels(17)` lists 9 channels for Riya.
+4. A private faculty channel does not appear in her list.
+
+#### The idea in simple words
+
+- A **view** is a saved query. Many screens can read the same numbers.
+- A **stored procedure** takes parameters and runs SQL on the server.
+- A **function** returns one value. You can use it inside a SELECT.
+- The database does the sums close to the data. That is fast and consistent.
+- A migration creates these objects, so every database gets them.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  T1[("tables")] --> V["view: saved query"]
+  T1 --> SP["procedure: takes parameters"]
+  V --> API["API endpoint or report"]
+  SP --> API
+  F["function: one value"] --> SP
+```
+
+#### Words to know
+
+- **View:** A saved SELECT query. You read it like a table.
+- **Stored procedure:** A saved block of SQL that takes parameters and runs on the database server.
+- **SQL function:** A saved SQL formula that returns a value. You can use it inside a SELECT.
+- **Migration:** A C# file that EF Core turns into SQL. It changes the database one step at a time.
+- **Query plan:** SQL Server's step list for a query. It shows a slow scan or a fast index seek.
 
 #### What to build
 
@@ -453,8 +981,35 @@ docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -
 
 #### Files to create or update
 
-- `src/GuSpace.Infrastructure/Persistence/Migrations/**`: EF Core migrations
-- `docs/query-plans.md`: query plans before and after indexing
+##### `src/GuSpace.Infrastructure/Persistence/Migrations/**`
+
+- **What it is:** EF Core migrations.
+- **What goes inside:** Migration files. Raw SQL for views, procedures and functions goes in `Up`. Drop them in `Down`.
+- **Sample:** below.
+
+```csharp
+protected override void Up(MigrationBuilder mb)
+{
+    mb.Sql(@"CREATE VIEW vw_Example AS
+             SELECT CategoryId, COUNT(*) AS Total FROM Items GROUP BY CategoryId");
+}
+
+protected override void Down(MigrationBuilder mb) => mb.Sql("DROP VIEW vw_Example");
+```
+
+##### `docs/query-plans.md`
+
+- **What it is:** Query plans before and after indexing.
+- **What goes inside:** Per slow query: the SQL, the old plan, the new index and the new plan.
+- **Sample:** below.
+
+```markdown
+## Query 1: price trend for one crop
+- SQL: ...
+- Before: Clustered Index Scan, 120 ms
+- Index added: IX_... (CropId, DistrictId, PriceDate)
+- After: Index Seek, 4 ms
+```
 
 #### How this fits the project
 
@@ -487,11 +1042,23 @@ docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -
 - The list shows `fn_ReadableChannels`, `sp_ChannelDigest`, `vw_UnreadCounts`.
 - Compare the view and procedure output with LINQ in a test.
 
+#### Common mistakes
+
+- Creating a view by hand in SSMS. Your teammates never get it. Use a migration.
+- Forgetting the `Down` method. You cannot roll back the migration.
+- Using `SELECT *` in a view. A new column then changes the view silently.
+
 #### Hints
 
 - Add views, procedures and functions with `migrationBuilder.Sql(...)` inside a migration.
 - Drop them in the `Down` method, so the migration can roll back.
 - See a query plan in SSMS, or run `SET SHOWPLAN_TEXT ON` before the query.
+
+#### Learn more
+
+- [SQL Server views](https://learn.microsoft.com/sql/relational-databases/views/views)
+- [SQL Server stored procedures](https://learn.microsoft.com/sql/relational-databases/stored-procedures/stored-procedures-database-engine)
+- [EF Core migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)
 
 #### Done when
 
@@ -508,10 +1075,52 @@ docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -
 - **Branch:** `feature/issue-8-post-message`
 - **Depends on:** #6
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - A post writes the message, its mentions, its search words and the unread counts.
 - All of them happen, or none.
+- One post writes four things: the message, mentions, search words and unread counts.
+- A crash halfway could show a message nobody can find in search.
+- A transaction keeps all four writes together.
+- You learn transactions, text splitting and rollback tests.
+
+#### Example
+
+1. Riya posts "@arjun viva moved to Monday".
+2. The service saves the message, one mention, the words arjun, viva, moved, monday, and new unread counts.
+3. In the test, the unread step throws on purpose.
+4. After the rollback, the message, the mention and the words are all gone.
+
+#### The idea in simple words
+
+- Some actions change many rows. Either all changes stay, or none of them stay.
+- A **transaction** wraps the steps. `Commit` keeps them. An error triggers a rollback.
+- Without it, a crash halfway leaves the data half changed.
+- The **isolation level** decides what other users see while you work.
+
+#### The picture
+
+```mermaid
+sequenceDiagram
+  participant S as Service
+  participant DB as SQL Server
+  S->>DB: BEGIN TRANSACTION
+  S->>DB: step 1
+  S->>DB: step 2
+  alt every step works
+    S->>DB: COMMIT
+  else any step fails
+    S->>DB: ROLLBACK
+  end
+```
+
+#### Words to know
+
+- **Transaction:** A group of database changes that succeed together or fail together.
+- **Isolation level:** How much one transaction can see of another one that has not finished yet.
+- **Pull request (PR):** A request to merge your branch into `dev`. Teammates review it, and CI tests it.
 
 #### What to build
 
@@ -522,8 +1131,37 @@ docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -
 
 #### Files to create or update
 
-- `src/GuSpace.Application/Messages/PostMessageService.cs`: the `PostMessageService` class
-- `tests/GuSpace.IntegrationTests/PostMessageTests.cs`: tests for post message
+##### `src/GuSpace.Application/Messages/PostMessageService.cs`
+
+- **What it is:** The `PostMessageService` class.
+- **What goes inside:** One public method per use case. It opens the transaction, calls the domain and commits.
+- **Sample:** below.
+
+```csharp
+await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+// step 1, step 2, step 3: call domain methods here
+await db.SaveChangesAsync(ct);
+await tx.CommitAsync(ct);   // any exception before this line rolls everything back
+```
+
+##### `tests/GuSpace.IntegrationTests/PostMessageTests.cs`
+
+- **What it is:** Tests for post message.
+- **What goes inside:** Tests that start the API with `WebApplicationFactory` and a real SQL Server from Testcontainers.
+- **Sample:** below.
+
+```csharp
+public sealed class SpaceApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    [Fact]
+    public async Task Post_WithBadInput_Returns400()
+    {
+        var client = factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/v1/spaces", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+}
+```
 
 #### How this fits the project
 
@@ -545,11 +1183,21 @@ dotnet test --filter PostMessage
 
 - All tests pass.
 
+#### Common mistakes
+
+- Calling `SaveChanges` after each step with no transaction around them.
+- Catching the error and committing anyway.
+- Picking `Serializable` everywhere. It blocks other users. Explain your choice.
+
 #### Hints
 
 - Use `await using var tx = await db.Database.BeginTransactionAsync(...)`.
 - Call `tx.CommitAsync()` only after every step succeeds.
 - Throw on purpose in a test to prove the rollback.
+
+#### Learn more
+
+- [EF Core transactions](https://learn.microsoft.com/ef/core/saving/transactions)
 
 #### Done when
 
@@ -570,9 +1218,53 @@ dotnet test --filter PostMessage
 - **Branch:** `feature/issue-9-spaces`
 - **Depends on:** #6
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - People start by finding their spaces and joining the right channels.
+- People start by finding their spaces and channels.
+- Join rules decide who gets in on their own and who needs an invite.
+- A space you do not belong to must stay invisible.
+- You learn REST, membership rules, paging, DTOs and ProblemDetails.
+
+#### Example
+
+1. `GET /api/v1/spaces` shows Riya 3 spaces: Students 2025, CSE and Training.
+2. She joins the open Coding Club space. The API returns 201.
+3. She tries to join the invite-only Faculty space. The API returns 403.
+4. `GET /api/v1/spaces/2/channels?type=Open&page=1` lists 12 channels.
+
+#### The idea in simple words
+
+- A **REST API** gives each thing a URL, such as `/api/v1/spaces`.
+- The HTTP verb says the action: GET reads, POST creates, PUT updates, DELETE removes.
+- The **status code** says the result: 200, 201, 204, 400, 404, 409 or 422.
+- **DTOs** shape what goes in and out. The database entity stays hidden.
+- Errors come back as **ProblemDetails**, one shape for every error.
+
+#### The picture
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant Ctl as Controller
+  participant Svc as Application service
+  participant DB as Database
+  C->>Ctl: POST /api/v1/spaces (request DTO)
+  Ctl->>Ctl: validate input
+  Ctl->>Svc: call the use case
+  Svc->>DB: save
+  Ctl-->>C: 201 Created + response DTO
+```
+
+#### Words to know
+
+- **ProblemDetails:** A standard JSON shape for API errors, with a title, status and details.
+- **API versioning:** Keep `/api/v1` working while you add `/api/v2`. Old clients keep working.
+- **Paging:** Return a large list in small pages, such as 20 rows at a time.
+- **DTO:** A plain class that carries data in or out of the API. It hides the entity.
+- **Validation:** Checks on the input before you use it, such as "quantity above 0".
 
 #### What to build
 
@@ -587,10 +1279,67 @@ dotnet test --filter PostMessage
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Controllers/SpacesController.cs`: the spaces endpoints
-- `src/GuSpace.Api/Controllers/ChannelsController.cs`: the channels endpoints
-- `src/GuSpace.Application/Spaces/**`: services, DTOs and validators for spaces
-- `src/GuSpace.Application/Channels/**`: services, DTOs and validators for channels
+##### `src/GuSpace.Api/Controllers/SpacesController.cs`
+
+- **What it is:** The spaces endpoints.
+- **What goes inside:** Thin actions: read the DTO, call a service, return the right status code.
+- **Sample:** below.
+
+```csharp
+[ApiController]
+[Route("api/v1/spaces")]
+public sealed class SpacesController(ISpaceService service) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<SpaceDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreateSpaceRequest req, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(req, ct);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+    }
+}
+```
+
+##### `src/GuSpace.Api/Controllers/ChannelsController.cs`
+
+- **What it is:** The channels endpoints.
+- **What goes inside:** Thin actions: read the DTO, call a service, return the right status code.
+- **Sample:** below.
+
+```csharp
+[ApiController]
+[Route("api/v1/spaces")]
+public sealed class SpacesController(ISpaceService service) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<SpaceDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreateSpaceRequest req, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(req, ct);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+    }
+}
+```
+
+##### `src/GuSpace.Application/Spaces/**`
+
+- **What it is:** Services, DTOs and validators for spaces.
+- **What goes inside:** Request and response DTOs, a validator per request, the service interface and its class.
+- **Sample:** below.
+
+```csharp
+public sealed record CreateSpaceRequest(int CategoryId, decimal Quantity);
+
+public sealed class CreateSpaceValidator : AbstractValidator<CreateSpaceRequest>
+{
+    public CreateSpaceValidator() => RuleFor(x => x.Quantity).GreaterThan(0);
+}
+```
+
+##### `src/GuSpace.Application/Channels/**`
+
+- **What it is:** Services, DTOs and validators for channels.
+- **What goes inside:** Request and response DTOs, a validator per request, the service interface and its class.
 
 #### How this fits the project
 
@@ -641,12 +1390,25 @@ curl -i -X DELETE "$API/api/v1/channels/1/members/1" -H "Content-Type: applicati
 
 - List spaces and channels in Swagger with and without filters.
 
+#### Common mistakes
+
+- Returning the EF entity. You leak fields and create loops in JSON.
+- Returning 200 for every result, including errors.
+- Putting business rules in the controller. Keep controllers thin.
+- Returning a whole table with no paging.
+
 #### Hints
 
 - `[ApiController]` returns 400 for a bad model with no extra code.
 - Return `CreatedAtAction(...)` from POST. It sets the Location header.
 - Call `builder.Services.AddProblemDetails()` once in `Program.cs`.
 - Never return an entity. Map it to a DTO in one place.
+
+#### Learn more
+
+- [Create web APIs with ASP.NET Core](https://learn.microsoft.com/aspnet/core/web-api/)
+- [FluentValidation docs](https://docs.fluentvalidation.net/)
+- [Handle errors in ASP.NET Core APIs](https://learn.microsoft.com/aspnet/core/web-api/handle-errors)
 
 #### Done when
 
@@ -664,10 +1426,51 @@ curl -i -X DELETE "$API/api/v1/channels/1/members/1" -H "Content-Type: applicati
 - **Branch:** `feature/issue-10-messages-api`
 - **Depends on:** #9
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - A busy channel holds thousands of messages.
 - Two edits of one message must not overwrite each other.
+- A busy channel holds thousands of messages. Cursor paging keeps loading fast.
+- Two edits of one message must not overwrite each other.
+- Messages v2 adds the message type in M5. Old clients keep working.
+- You learn cursor paging, threads, concurrency and 422 rules.
+
+#### Example
+
+1. `GET /api/v1/channels/5/messages?before=9000` returns the 50 messages before id 9000.
+2. Riya and an admin edit message 8999 at the same moment. One edit wins. The other gets 409.
+3. Riya edits a message from yesterday. The API returns 422.
+4. `GET /api/v1/messages/8999/replies` returns the thread.
+
+#### The idea in simple words
+
+- Two users can change the same row in the same second.
+- **Optimistic concurrency** lets both try. Only the first save wins.
+- SQL Server changes the `RowVersion` value on every update.
+- EF Core sends the old value with the update. A mismatch means someone else won.
+- The loser gets **409 Conflict** and a clear message to retry.
+
+#### The picture
+
+```mermaid
+sequenceDiagram
+  participant A as User A
+  participant B as User B
+  participant API as API
+  A->>API: change row (RowVersion 7)
+  B->>API: change row (RowVersion 7)
+  API-->>A: 200 OK, RowVersion now 8
+  API-->>B: 409 Conflict, please retry
+```
+
+#### Words to know
+
+- **Paging:** Return a large list in small pages, such as 20 rows at a time.
+- **API versioning:** Keep `/api/v1` working while you add `/api/v2`. Old clients keep working.
+- **Optimistic concurrency:** Let two users try. Save only the first change. Tell the second user to retry.
+- **HTTP status code:** The result number, such as 201 created, 400 bad input or 409 conflict.
 
 #### What to build
 
@@ -681,8 +1484,45 @@ curl -i -X DELETE "$API/api/v1/channels/1/members/1" -H "Content-Type: applicati
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Controllers/MessagesController.cs`: the messages endpoints
-- `tests/GuSpace.IntegrationTests/MessageEditTests.cs`: tests for message edit
+##### `src/GuSpace.Api/Controllers/MessagesController.cs`
+
+- **What it is:** The messages endpoints.
+- **What goes inside:** Thin actions: read the DTO, call a service, return the right status code.
+- **Sample:** below.
+
+```csharp
+[ApiController]
+[Route("api/v1/messages")]
+public sealed class MessagesController(IMessageService service) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<MessageDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreateMessageRequest req, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(req, ct);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+    }
+}
+```
+
+##### `tests/GuSpace.IntegrationTests/MessageEditTests.cs`
+
+- **What it is:** Tests for message edit.
+- **What goes inside:** Tests that start the API with `WebApplicationFactory` and a real SQL Server from Testcontainers.
+- **Sample:** below.
+
+```csharp
+public sealed class MessageApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    [Fact]
+    public async Task Post_WithBadInput_Returns400()
+    {
+        var client = factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/v1/messages", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+}
+```
 
 #### How this fits the project
 
@@ -726,6 +1566,12 @@ dotnet test --filter MessageEdit
 
 - All tests pass.
 
+#### Common mistakes
+
+- Catching `DbUpdateConcurrencyException` and returning 500.
+- Checking "is it free?" in C# and saving later, with no database guard.
+- Testing with one request at a time. Use `Task.WhenAll` to send many at once.
+
 #### Hints
 
 - `[ApiController]` returns 400 for a bad model with no extra code.
@@ -734,6 +1580,11 @@ dotnet test --filter MessageEdit
 - Never return an entity. Map it to a DTO in one place.
 - Mark the `RowVersion` property with `.IsRowVersion()` in its configuration.
 - Catch `DbUpdateConcurrencyException` and return 409 with ProblemDetails.
+
+#### Learn more
+
+- [EF Core concurrency conflicts](https://learn.microsoft.com/ef/core/saving/concurrency)
+- [Integration tests in ASP.NET Core](https://learn.microsoft.com/aspnet/core/test/integration-tests)
 
 #### Done when
 
@@ -750,10 +1601,52 @@ dotnet test --filter MessageEdit
 - **Branch:** `feature/issue-11-directory-import`
 - **Depends on:** #9, #7
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - People find each other by name.
 - Search must never show a message from a channel you cannot read.
+- The directory decides who may join and which spaces they get.
+- Search must never show a message from a channel the user cannot read.
+- One test as a non-member proves the rule.
+- You learn file imports, search filters and secure joins.
+
+#### Example
+
+1. An admin imports a 1,200-row directory CSV. Row 88 has no email. The report lists it.
+2. Riya lands in Students 2025, CSE and section B on her own.
+3. `GET /api/v1/people?q=arjun` finds Arjun Mehta, CSE.
+4. Riya searches "salary". A faculty-only message never shows in her results.
+
+#### The idea in simple words
+
+- A **REST API** gives each thing a URL, such as `/api/v1/persons`.
+- The HTTP verb says the action: GET reads, POST creates, PUT updates, DELETE removes.
+- The **status code** says the result: 200, 201, 204, 400, 404, 409 or 422.
+- **DTOs** shape what goes in and out. The database entity stays hidden.
+- Errors come back as **ProblemDetails**, one shape for every error.
+
+#### The picture
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant Ctl as Controller
+  participant Svc as Application service
+  participant DB as Database
+  C->>Ctl: POST /api/v1/persons (request DTO)
+  Ctl->>Ctl: validate input
+  Ctl->>Svc: call the use case
+  Svc->>DB: save
+  Ctl-->>C: 201 Created + response DTO
+```
+
+#### Words to know
+
+- **API versioning:** Keep `/api/v1` working while you add `/api/v2`. Old clients keep working.
+- **CSV file:** A text file with one row per line and commas between the values.
+- **SQL function:** A saved SQL formula that returns a value. You can use it inside a SELECT.
 
 #### What to build
 
@@ -766,9 +1659,66 @@ dotnet test --filter MessageEdit
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Controllers/DirectoryController.cs`: the directory endpoints
-- `src/GuSpace.Api/Controllers/SearchController.cs`: the search endpoints
-- `tests/GuSpace.IntegrationTests/SearchPermissionTests.cs`: tests for search permission
+##### `src/GuSpace.Api/Controllers/DirectoryController.cs`
+
+- **What it is:** The directory endpoints.
+- **What goes inside:** Thin actions: read the DTO, call a service, return the right status code.
+- **Sample:** below.
+
+```csharp
+[ApiController]
+[Route("api/v1/persons")]
+public sealed class PersonsController(IPersonService service) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreatePersonRequest req, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(req, ct);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+    }
+}
+```
+
+##### `src/GuSpace.Api/Controllers/SearchController.cs`
+
+- **What it is:** The search endpoints.
+- **What goes inside:** Thin actions: read the DTO, call a service, return the right status code.
+- **Sample:** below.
+
+```csharp
+[ApiController]
+[Route("api/v1/persons")]
+public sealed class PersonsController(IPersonService service) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<PersonDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreatePersonRequest req, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(req, ct);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+    }
+}
+```
+
+##### `tests/GuSpace.IntegrationTests/SearchPermissionTests.cs`
+
+- **What it is:** Tests for search permission.
+- **What goes inside:** Tests that start the API with `WebApplicationFactory` and a real SQL Server from Testcontainers.
+- **Sample:** below.
+
+```csharp
+public sealed class PersonApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    [Fact]
+    public async Task Post_WithBadInput_Returns400()
+    {
+        var client = factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/v1/persons", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+}
+```
 
 #### How this fits the project
 
@@ -805,12 +1755,25 @@ curl -s "$API/api/v1/search?q=1"
 - Import the sample CSV in Swagger.
 - Then search as a member and as a non-member.
 
+#### Common mistakes
+
+- Returning the EF entity. You leak fields and create loops in JSON.
+- Returning 200 for every result, including errors.
+- Putting business rules in the controller. Keep controllers thin.
+- Returning a whole table with no paging.
+
 #### Hints
 
 - `[ApiController]` returns 400 for a bad model with no extra code.
 - Return `CreatedAtAction(...)` from POST. It sets the Location header.
 - Call `builder.Services.AddProblemDetails()` once in `Program.cs`.
 - Never return an entity. Map it to a DTO in one place.
+
+#### Learn more
+
+- [Create web APIs with ASP.NET Core](https://learn.microsoft.com/aspnet/core/web-api/)
+- [FluentValidation docs](https://docs.fluentvalidation.net/)
+- [Handle errors in ASP.NET Core APIs](https://learn.microsoft.com/aspnet/core/web-api/handle-errors)
 
 #### Done when
 
@@ -827,10 +1790,47 @@ curl -s "$API/api/v1/search?q=1"
 - **Branch:** `feature/issue-12-openapi-admin-pages`
 - **Depends on:** #9
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - The API document is the contract for the Angular work.
 - Admin pages practise MVC and Razor.
+- The Angular team needs to know every endpoint, its input and its errors.
+- A good OpenAPI document answers those questions without a meeting.
+- Admins need simple screens for setup data. Razor Pages build them fast.
+- You learn XML comments, response types, tag helpers and MVC.
+
+#### Example
+
+1. Karan opens `/swagger` and picks a POST endpoint.
+2. He sees a sample request, and the 201, 400 and 404 answers.
+3. He opens `/admin`, leaves a required field empty and clicks Save.
+4. The page shows a red message under that field. Nothing saves.
+
+#### The idea in simple words
+
+- The **OpenAPI** document lists every endpoint, its input and its possible answers.
+- Swagger UI reads that document and gives you a test page in the browser.
+- The Angular team builds against this document. It is a contract.
+- **Razor Pages** build HTML on the server. Admins use them for simple screens.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Code["Controllers + XML comments"] --> Doc["/openapi/v1.json"]
+  Doc --> UI["Swagger UI /swagger"]
+  Doc --> NG["Angular team"]
+  Admin["Admin user"] --> Razor["Razor pages /admin"] --> Api["GuSpace.Api"]
+```
+
+#### Words to know
+
+- **OpenAPI and Swagger:** OpenAPI is a JSON description of every endpoint. Swagger UI turns it into a test page.
+- **Razor Pages:** Server-side HTML pages in ASP.NET Core. C# fills the page before it reaches the browser.
+- **Validation:** Checks on the input before you use it, such as "quantity above 0".
+- **View:** A saved SELECT query. You read it like a table.
 
 #### What to build
 
@@ -847,8 +1847,25 @@ curl -s "$API/api/v1/search?q=1"
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Pages/Admin/**`: the Razor admin pages
-- `src/GuSpace.Api/Program.cs`: app start-up and service registration
+##### `src/GuSpace.Api/Pages/Admin/**`
+
+- **What it is:** The Razor admin pages.
+- **What goes inside:** One Razor page per admin screen. The `.cshtml` file holds HTML. The `.cshtml.cs` file holds logic.
+- **Sample:** below.
+
+```html
+<form method="post">
+  <label asp-for="Input.Name"></label>
+  <input asp-for="Input.Name" class="form-control" />
+  <span asp-validation-for="Input.Name" class="text-danger"></span>
+  <button class="btn btn-primary">Save</button>
+</form>
+```
+
+##### `src/GuSpace.Api/Program.cs`
+
+- **What it is:** App start-up and service registration.
+- **What goes inside:** Service registration and the request pipeline. Add only the lines this issue needs.
 
 #### How this fits the project
 
@@ -885,12 +1902,23 @@ curl -s "$API/openapi/v1.json" | jq '.paths | keys'
 - An admin form shows a validation message for bad data.
 - A success message appears after a save.
 
+#### Common mistakes
+
+- Leaving endpoints with no summary or response codes.
+- Writing admin pages with no validation.
+- Forgetting `<GenerateDocumentationFile>` in the API `.csproj`. XML comments then never show.
+
 #### Hints
 
 - Turn on XML docs: add `<GenerateDocumentationFile>true</GenerateDocumentationFile>` to the API project.
 - Add `[ProducesResponseType]` to show each response code.
 - Add Razor Pages with `builder.Services.AddRazorPages()` and `app.MapRazorPages()`.
 - Put shared markup in `Pages/Shared/_Layout.cshtml`.
+
+#### Learn more
+
+- [OpenAPI in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/overview)
+- [Razor Pages introduction](https://learn.microsoft.com/aspnet/core/razor-pages/)
 
 #### Done when
 
@@ -911,10 +1939,51 @@ curl -s "$API/openapi/v1.json" | jq '.paths | keys'
 - **Branch:** `feature/issue-13-jwt-auth`
 - **Depends on:** #9
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Every action must belong to a verified user.
 - Sessions must expire safely.
+- The app must know who sends each request.
+- A short JWT limits the damage when someone steals it.
+- Refresh tokens keep users logged in without long-lived JWTs.
+- Rotation catches a stolen refresh token: the old one stops working at once.
+- You learn password hashing, tokens, claims and roles.
+
+#### Example
+
+1. A Student logs in. The API returns a JWT that expires in 15 minutes.
+2. Angular sends the JWT with every call. The API reads the role from it.
+3. After 15 minutes, Angular calls `/auth/refresh` and gets a new pair.
+4. An attacker tries the old refresh token. The API returns 401 and ends that session.
+
+#### The idea in simple words
+
+- Login checks the password once. Then the API gives a **JWT**.
+- The app sends the JWT with every call. The API checks its signature.
+- The JWT expires in 15 minutes. A **refresh token** gets a new one.
+- Each refresh gives a new refresh token. Reuse of an old one means theft, so the session ends.
+
+#### The picture
+
+```mermaid
+sequenceDiagram
+  participant U as Student
+  participant API as GuSpace.Api
+  U->>API: POST /auth/login (email, password)
+  API-->>U: accessToken (15 min) + refreshToken
+  U->>API: GET /something + Bearer accessToken
+  API-->>U: 200 OK
+  U->>API: POST /auth/refresh (refreshToken)
+  API-->>U: new accessToken + new refreshToken
+```
+
+#### Words to know
+
+- **JWT (JSON Web Token):** A signed text token that says who you are. The API checks the signature on every call.
+- **Refresh token:** A long-lived token that gets a new short-lived JWT without a new login.
+- **API versioning:** Keep `/api/v1` working while you add `/api/v2`. Old clients keep working.
 
 #### What to build
 
@@ -936,8 +2005,26 @@ curl -s "$API/openapi/v1.json" | jq '.paths | keys'
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Auth/**`: register, login, refresh and logout endpoints
-- `src/GuSpace.Infrastructure/Identity/**`: users, password hashing and refresh tokens
+##### `src/GuSpace.Api/Auth/**`
+
+- **What it is:** Register, login, refresh and logout endpoints.
+- **What goes inside:** The auth controller, the token service and the JWT settings class.
+- **Sample:** below.
+
+```csharp
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o => o.TokenValidationParameters = new()
+    {
+        ValidIssuer = jwt.Issuer, ValidAudience = jwt.Audience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+        ClockSkew = TimeSpan.FromSeconds(30)
+    });
+```
+
+##### `src/GuSpace.Infrastructure/Identity/**`
+
+- **What it is:** Users, password hashing and refresh tokens.
+- **What goes inside:** The user table, the password hasher and the refresh token store (hashes only).
 
 #### How this fits the project
 
@@ -983,12 +2070,24 @@ rm login.json
 - The second refresh with the same token returns 401.
 - The logs show no token or password.
 
+#### Common mistakes
+
+- Storing passwords as plain text. Use the Identity password hasher.
+- Putting the signing key in `appsettings.json` in Git.
+- Logging the token or the password.
+- Storing refresh tokens as plain text. Store a hash.
+
 #### Hints
 
 - Keep the signing key in user-secrets: `dotnet user-secrets set "Jwt:SigningKey" "<32+ random characters>"`.
 - Store only a SHA-256 hash of each refresh token.
 - Read the role in C# with `User.FindFirstValue(ClaimTypes.Role)`.
 - Set `ClockSkew` to a few seconds. The default allows 5 extra minutes.
+
+#### Learn more
+
+- [JWT bearer authentication](https://learn.microsoft.com/aspnet/core/security/authentication/configure-jwt-bearer-authentication)
+- [ASP.NET Core security overview](https://learn.microsoft.com/aspnet/core/security/)
 
 #### Done when
 
@@ -1005,10 +2104,48 @@ rm login.json
 - **Branch:** `feature/issue-14-access-policies`
 - **Depends on:** #13
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Roles say who you are.
 - Space and channel policies say what you may read and post here.
+- Roles alone are not enough. Each space and channel has its own members.
+- A 404 for a hidden space keeps even its name secret.
+- Rate limits stop one person flooding a channel.
+- You learn policies, 403 versus 404, rate limits and domain rules for sign-up.
+
+#### Example
+
+1. Riya reads CSE 2nd year. The API returns 200.
+2. She asks for the Faculty space. The API returns 404, not 403.
+3. A read-only member posts in a space. The API returns 403.
+4. Riya sends 21 messages in one minute. The 21st returns 429.
+
+#### The idea in simple words
+
+- A **role** says who you are, such as Student.
+- A **resource policy** asks a second question: is this record yours?
+- The handler loads the record and compares its owner with the user id.
+- The API returns **401** with no login and **403** for the wrong user.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Req["Request with JWT"] --> Auth{"Logged in?"}
+  Auth -- no --> R401["401"]
+  Auth -- yes --> Role{"Right role?"}
+  Role -- no --> R403["403"]
+  Role -- yes --> Own{"Owns this record?"}
+  Own -- no --> R403
+  Own -- yes --> Ok["Run the action"]
+```
+
+#### Words to know
+
+- **Authorization policy:** A named rule, such as "owns this record". The API checks it before an action runs.
+- **HTTP status code:** The result number, such as 201 created, 400 bad input or 409 conflict.
 
 #### What to build
 
@@ -1024,8 +2161,43 @@ rm login.json
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Authorization/**`: policies and authorization handlers
-- `tests/GuSpace.IntegrationTests/AuthorizationTests.cs`: tests for authorization
+##### `src/GuSpace.Api/Authorization/**`
+
+- **What it is:** Policies and authorization handlers.
+- **What goes inside:** One requirement class and one handler per policy. The handler compares the owner id with the user id.
+- **Sample:** below.
+
+```csharp
+public sealed class OwnsRecordHandler : AuthorizationHandler<OwnsRecordRequirement, Channel>
+{
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext ctx, OwnsRecordRequirement req, Channel record)
+    {
+        if (record.OwnerId == ctx.User.FindFirstValue(ClaimTypes.NameIdentifier))
+            ctx.Succeed(req);
+        return Task.CompletedTask;
+    }
+}
+```
+
+##### `tests/GuSpace.IntegrationTests/AuthorizationTests.cs`
+
+- **What it is:** Tests for authorization.
+- **What goes inside:** Tests that start the API with `WebApplicationFactory` and a real SQL Server from Testcontainers.
+- **Sample:** below.
+
+```csharp
+public sealed class ChannelApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    [Fact]
+    public async Task Post_WithBadInput_Returns400()
+    {
+        var client = factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/v1/channels", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+}
+```
 
 #### How this fits the project
 
@@ -1051,11 +2223,22 @@ dotnet test --filter Authorization
 
 - All tests pass.
 
+#### Common mistakes
+
+- Checking only the role. Any user of that role can then change anyone's data.
+- Trusting an owner id that the client sends in the body.
+- Testing only as the right user.
+
 #### Hints
 
 - Use `IAuthorizationService.AuthorizeAsync(User, resource, "PolicyName")` for checks on one record.
 - Test each action as the owner, as another user and with no token.
 - Return 403 for the wrong user and 401 for no token.
+
+#### Learn more
+
+- [Resource-based authorization](https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased)
+- [ASP.NET Core security overview](https://learn.microsoft.com/aspnet/core/security/)
 
 #### Done when
 
@@ -1074,9 +2257,50 @@ dotnet test --filter Authorization
 - **Branch:** `feature/issue-15-errors-logging`
 - **Depends on:** #9
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Clear errors and searchable logs make the system easy to support.
+- Without one error handler, each endpoint answers errors in its own way.
+- Stack traces in responses help attackers and confuse users.
+- When a user reports a problem, the correlation id finds every log line in seconds.
+- Private data in logs breaks privacy rules. Masking stops that.
+- You learn middleware, ProblemDetails and Serilog.
+
+#### Example
+
+1. A user asks for record 999999. It does not exist.
+2. The service throws `KeyNotFoundException`. The handler returns 404 ProblemDetails.
+3. The response carries the trace id. The log line carries the same id.
+4. Support searches the logs for that id and finds the whole story.
+
+#### The idea in simple words
+
+- One **middleware** catches every error in one place.
+- It turns a domain exception into the right status code and a ProblemDetails body.
+- Users never see a stack trace. Developers see it in the logs.
+- **Structured logs** have named fields. You can search them by order id or user.
+- A **correlation id** ties all log lines of one request together.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Req["Request + X-Correlation-Id"] --> MW["Error middleware"] --> Ctl["Controller"]
+  Ctl -- exception --> MW
+  MW --> Resp["ProblemDetails 4xx or 500"]
+  MW --> Log["Serilog log line with the same id"]
+```
+
+#### Words to know
+
+- **Structured logging:** Logs with named fields, such as `{OrderId}`, so you can search them.
+- **Middleware:** Code that runs on every request before and after your controller, like a gate.
+- **HTTP status code:** The result number, such as 201 created, 400 bad input or 409 conflict.
+- **ProblemDetails:** A standard JSON shape for API errors, with a title, status and details.
+- **Correlation id:** One id that travels with a request through every service and log line.
+- **Masking:** Hide private data in logs, such as `98******10` for a phone number.
 
 #### What to build
 
@@ -1094,8 +2318,32 @@ dotnet test --filter Authorization
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Middleware/**`: error-handling and request-logging middleware
-- `src/GuSpace.Api/Program.cs`: app start-up and service registration
+##### `src/GuSpace.Api/Middleware/**`
+
+- **What it is:** Error-handling and request-logging middleware.
+- **What goes inside:** An exception handler that maps each exception type to a status code and ProblemDetails.
+- **Sample:** below.
+
+```csharp
+public sealed class DomainExceptionHandler(IProblemDetailsService pd) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext ctx, Exception ex, CancellationToken ct)
+    {
+        ctx.Response.StatusCode = ex switch
+        {
+            KeyNotFoundException => 404,
+            InvalidOperationException => 409,
+            _ => 500
+        };
+        return await pd.TryWriteAsync(new() { HttpContext = ctx, Exception = ex });
+    }
+}
+```
+
+##### `src/GuSpace.Api/Program.cs`
+
+- **What it is:** App start-up and service registration.
+- **What goes inside:** Service registration and the request pipeline. Add only the lines this issue needs.
 
 #### How this fits the project
 
@@ -1136,12 +2384,23 @@ curl -i "$API/api/v1/spaces/999999" -H "Authorization: Bearer $TOKEN" -H "X-Corr
 - No response shows a stack trace.
 - The API log lines for the last call show `test-123`.
 
+#### Common mistakes
+
+- `try` and `catch` in every controller. Use one handler.
+- Logging with string joins, such as `"Order " + id`. Use `{OrderId}` fields.
+- Logging phone numbers or tokens.
+
 #### Hints
 
 - Write an `IExceptionHandler`. Register it with `AddExceptionHandler<T>()`.
 - Add Serilog with `builder.Services.AddSerilog(...)`. Read its settings from `appsettings.json`.
 - Add the correlation id to every log line with `LogContext.PushProperty`.
 - Write a masking test: log a phone number, then check the output hides it.
+
+#### Learn more
+
+- [Handle errors in ASP.NET Core APIs](https://learn.microsoft.com/aspnet/core/web-api/handle-errors)
+- [Serilog for ASP.NET Core](https://github.com/serilog/serilog-aspnetcore)
 
 #### Done when
 
@@ -1159,10 +2418,50 @@ curl -i "$API/api/v1/spaces/999999" -H "Authorization: Bearer $TOKEN" -H "X-Corr
 - **Branch:** `feature/issue-16-coverage-sonar`
 - **Depends on:** #14, #15
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Tests protect everything you build in M5 to M8.
 - This issue is the Assessment 3 checkpoint.
+- M5 to M8 change a lot of code. Tests tell you at once when something breaks.
+- Unit tests check the rules fast. Integration tests check the real SQL and HTTP.
+- Sonar finds bugs and risky code that a reviewer can miss.
+- This issue is the Assessment 3 checkpoint.
+
+#### Example
+
+1. Coverage starts at 31%. The pod lists the services with the most rules.
+2. Each member writes `[Theory]` tests for one service with Moq.
+3. Two members write integration tests with a real SQL Server container.
+4. Coverage reaches 64%. Sonar passes. The PR merges.
+
+#### The idea in simple words
+
+- A **unit test** checks one class alone. Mocks stand in for its helpers.
+- An **integration test** runs the real API against a real database in Docker.
+- **Coverage** shows which lines tests run. It does not prove the tests are good.
+- **Sonar** scans for bugs and smells. Its quality gate can fail the PR.
+
+#### The picture
+
+```mermaid
+flowchart TB
+  U["Unit tests: many, fast, mocks"] --> I["Integration tests: fewer, real SQL in Docker"]
+  I --> CI["CI: coverage report + Sonar gate"]
+  CI --> PR{"PR can merge?"}
+```
+
+#### Words to know
+
+- **Code coverage:** The share of code lines that your tests run. Tests at 60% run 6 of every 10 lines.
+- **Sonar quality gate:** A scan of your code for bugs, smells and coverage. The PR fails if the scan finds serious problems.
+- **Model quality gate:** A CI step that fails when a model's metric drops below a set limit.
+- **Mock (Moq):** A fake object for a test. It returns what you tell it and records each call.
+- **xUnit `[Theory]`:** One test method that runs once for each row of data you give it.
+- **WebApplicationFactory:** Starts your whole API in memory for a test, with no real web server.
+- **Testcontainers:** A library that starts a real SQL Server in Docker for a test, then removes it.
+- **CI (continuous integration):** GitHub Actions builds and tests every PR on a clean machine. A red check blocks the merge.
 
 #### What to build
 
@@ -1176,9 +2475,50 @@ curl -i "$API/api/v1/spaces/999999" -H "Authorization: Bearer $TOKEN" -H "X-Corr
 
 #### Files to create or update
 
-- `tests/**`: unit and integration tests
-- `.github/workflows/ci.yml`: the CI pipeline that runs on every PR
-- `sonar-project.properties`: SonarCloud project settings
+##### `tests/**`
+
+- **What it is:** Unit and integration tests.
+- **What goes inside:** Unit tests in `{P}.UnitTests` and integration tests in `{P}.IntegrationTests`.
+- **Sample:** below.
+
+```csharp
+var repo = new Mock<IRepository>();
+repo.Setup(r => r.GetAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(sample);
+var svc = new SampleService(repo.Object);
+await svc.DoWorkAsync(1, CancellationToken.None);
+repo.Verify(r => r.SaveAsync(It.IsAny<CancellationToken>()), Times.Once);
+```
+
+##### `.github/workflows/ci.yml`
+
+- **What it is:** The CI pipeline that runs on every PR.
+- **What goes inside:** Jobs and steps that GitHub runs on every PR. Each step is one command.
+- **Sample:** below.
+
+```yaml
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet build -c Release
+      - run: dotnet format --verify-no-changes
+      - run: dotnet test -c Release
+```
+
+##### `sonar-project.properties`
+
+- **What it is:** SonarCloud project settings.
+- **What goes inside:** The Sonar project key, the organization and the coverage report path.
+- **Sample:** below.
+
+```ini
+sonar.projectKey=gu-code-dev_gu-space
+sonar.organization=gu-code-dev
+sonar.cs.opencover.reportsPaths=**/coverage.opencover.xml
+```
 
 #### How this fits the project
 
@@ -1205,12 +2545,26 @@ cat coverage/Summary.txt
 - `Summary.txt` shows 60% line coverage or more for Application and Api.
 - The SonarCloud check on the PR shows a passed quality gate.
 
+#### Common mistakes
+
+- Tests that check nothing, only to raise coverage.
+- Using the EF Core in-memory provider. It skips real SQL rules.
+- Tests that depend on each other's data or order.
+
 #### Hints
 
 - Start with the services that hold the most rules.
 - Use `[Theory]` with `[InlineData]` to test many cases in one test.
 - Point `WebApplicationFactory<Program>` at the Testcontainers connection string.
 - Sign in to SonarCloud with GitHub. The course lead saves `SONAR_TOKEN` as a repository secret.
+
+#### Learn more
+
+- [Unit testing C# with xUnit](https://learn.microsoft.com/dotnet/core/testing/unit-testing-csharp-with-xunit)
+- [Moq quickstart](https://github.com/devlooped/moq/wiki/Quickstart)
+- [Integration tests in ASP.NET Core](https://learn.microsoft.com/aspnet/core/test/integration-tests)
+- [Testcontainers for .NET](https://dotnet.testcontainers.org/)
+- [SonarQube Cloud docs](https://docs.sonarsource.com/sonarqube-cloud/)
 
 #### Done when
 
@@ -1227,9 +2581,54 @@ cat coverage/Summary.txt
 - **Branch:** `feature/issue-17-refactor-alerts`
 - **Depends on:** #10
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Each pattern here solves a real problem.
+- Alerts go out by badge today and by email digest later. More channels may follow.
+- A strategy per alert channel keeps each one small.
+- An adapter lets an ERP export replace the CSV directory later.
+- You learn SOLID, strategy, adapter, repository and unit of work.
+
+#### Example
+
+1. A mention triggers `BadgeAlert` at once.
+2. `EmailDigestAlert` adds it to the hourly email.
+3. Next term, a push alert arrives. You add one class.
+4. `CsvDirectorySource` reads today's file. An `ErpDirectorySource` can plug in later.
+
+#### The idea in simple words
+
+- **SOLID** is five rules for code that is easy to change.
+- The **strategy** pattern swaps one behaviour for another behind one interface.
+- The **repository** hides database code. Services then stay simple to test.
+- The **adapter** makes an outside format fit your own interface.
+- Add a pattern only when it solves a real problem in your code.
+
+#### The picture
+
+```mermaid
+classDiagram
+  class IStrategy {
+    <<interface>>
+    +Apply()
+  }
+  IStrategy <|.. StrategyA
+  IStrategy <|.. StrategyB
+  Service --> IStrategy : uses
+  Factory --> IStrategy : creates
+```
+
+#### Words to know
+
+- **SOLID:** Five design rules. The best known: one class, one job, and depend on interfaces.
+- **Strategy pattern:** Several classes share one interface. The code picks one at run time.
+- **Repository pattern:** A class that hides database code behind simple methods, such as `GetById`.
+- **Unit of work:** One object that saves all changes of one task together.
+- **Adapter pattern:** A wrapper that makes one interface fit another, like a travel plug.
+- **CSV file:** A text file with one row per line and commas between the values.
+- **Pull request (PR):** A request to merge your branch into `dev`. Teammates review it, and CI tests it.
 
 #### What to build
 
@@ -1241,8 +2640,13 @@ cat coverage/Summary.txt
 
 #### Files to create or update
 
-- `src/GuSpace.Application/**`: application services, DTOs and interfaces
-- `src/GuSpace.Infrastructure/**`: database, file and external service code
+##### `src/GuSpace.Application/**`
+
+- **What it is:** Application services, DTOs and interfaces.
+
+##### `src/GuSpace.Infrastructure/**`
+
+- **What it is:** Database, file and external service code.
 
 #### How this fits the project
 
@@ -1261,11 +2665,21 @@ dotnet test
 
 - All tests pass.
 
+#### Common mistakes
+
+- Adding patterns with no problem to solve.
+- Large refactors with no tests. Change one thing, then run the tests.
+- Interfaces with one huge list of methods.
+
 #### Hints
 
 - Change one thing at a time. Run the tests after each change.
 - Register each strategy in DI. Pick one with a small factory.
 - Show the before and after code in the PR description.
+
+#### Learn more
+
+- [Design patterns, explained with pictures](https://refactoring.guru/design-patterns)
 
 #### Done when
 
@@ -1286,10 +2700,51 @@ dotnet test
 - **Branch:** `feature/issue-18-train-message-type`
 - **Depends on:** #5
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - A deadline lost in chat costs students marks.
 - The app must spot deadlines and notices.
+- A deadline lost in chat costs students marks.
+- The classifier spots deadlines and notices among chat.
+- Keyword rules such as "due" are the baseline.
+- You learn text features, multiclass training, F1 and confusion matrices.
+
+#### Example
+
+1. "Submit the lab file by Friday 5 pm" gets the label deadline, confidence 0.91.
+2. "anyone coming to canteen?" gets the label chat.
+3. Keyword rules reach macro F1 0.62. The model reaches 0.84.
+4. The confusion matrix shows notice and deadline mixed up most.
+
+#### The idea in simple words
+
+- A **model** learns a pattern from past data. Then it predicts new cases.
+- **Features** are the inputs. The **label** is the answer the model learns.
+- Train on older data. Test on newer data the model never saw.
+- Compare with a simple **baseline**. A model must beat it to earn its place.
+- Save the metrics and the model file. CI checks them later.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Data["data/generated"] --> Split{"split by date"}
+  Split --> Train["older rows: train"]
+  Split --> Test["newest rows: test"]
+  Train --> Model["model.zip"]
+  Model --> Score["score on test rows"]
+  Test --> Score
+  Base["baseline guess"] --> Score
+  Score --> M["models/metrics.json"]
+```
+
+#### Words to know
+
+- **Classification:** A model that predicts a label, such as a category name.
+- **LINQ:** C# query methods such as `Where`, `GroupBy` and `Average` that work on lists and on the database.
+- **Metric:** A number that scores a model. RMSE and MAE measure the average error.
 
 #### What to build
 
@@ -1301,8 +2756,36 @@ dotnet test
 
 #### Files to create or update
 
-- `src/GuSpace.ML/**`: model input and output classes and shared ML code
-- `src/GuSpace.ML.Trainer/**`: training commands, metrics and model files
+##### `src/GuSpace.ML/**`
+
+- **What it is:** Model input and output classes and shared ML code.
+- **What goes inside:** The model input class (features and label) and the output class (prediction).
+- **Sample:** below.
+
+```csharp
+public sealed class PriceInput
+{
+    public float Month { get; set; }
+    public float LastYearSameWeek { get; set; }
+    public float Label { get; set; }   // the answer the model learns
+}
+```
+
+##### `src/GuSpace.ML.Trainer/**`
+
+- **What it is:** Training commands, metrics and model files.
+- **What goes inside:** The training command: load data, split by date, train, score, compare with the baseline, save.
+- **Sample:** below.
+
+```csharp
+var ml = new MLContext(seed: 42);
+var data = ml.Data.LoadFromEnumerable(rows);
+var train = ml.Data.FilterRowsByColumn(data, "DayIndex", upperBound: cutOff);
+var test  = ml.Data.FilterRowsByColumn(data, "DayIndex", lowerBound: cutOff);
+var model = pipeline.Fit(train);
+var m = ml.Regression.Evaluate(model.Transform(test));
+Console.WriteLine($"RMSE {m.RootMeanSquaredError:F2}");
+```
 
 #### How this fits the project
 
@@ -1331,12 +2814,23 @@ cat models/metrics.json
 
 - `models/metrics.json` shows the new metrics.
 
+#### Common mistakes
+
+- A random split on time data. The model then peeks at the future.
+- No baseline. You cannot tell if the model helps.
+- No seed. The metrics change on every run.
+- Features that hold the answer, such as the final price itself.
+
 #### Hints
 
 - Generate the data first: `dotnet run --project tools/GuSpace.DataGen -- generate --seed 42 --out data/generated`.
 - Use `new MLContext(seed: 42)`. Results then repeat on every run.
 - Split time-based data by date. A random split leaks the future into training.
 - Compare every model with a simple baseline, such as last week's average.
+
+#### Learn more
+
+- [ML.NET tutorials](https://learn.microsoft.com/dotnet/machine-learning/)
 
 #### Done when
 
@@ -1353,10 +2847,51 @@ cat models/metrics.json
 - **Branch:** `feature/issue-19-train-catch-up`
 - **Depends on:** #5
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - After a day away, a student sees 200 unread messages.
 - The few that need them should come first.
+- After a day away, a student sees 200 unread messages.
+- The ranker puts the few that matter to them first.
+- Precision at 10 compares it fairly with newest first.
+- You learn binary ranking, features from behaviour and feature importance.
+
+#### Example
+
+1. Riya has 200 unread messages.
+2. The ranker puts a deadline from her teacher and a mention of her at the top.
+3. Precision at 10 is 0.7. Newest first scores 0.3.
+4. "Mentions the user" and "sender role" matter most.
+
+#### The idea in simple words
+
+- A **model** learns a pattern from past data. Then it predicts new cases.
+- **Features** are the inputs. The **label** is the answer the model learns.
+- Train on older data. Test on newer data the model never saw.
+- Compare with a simple **baseline**. A model must beat it to earn its place.
+- Save the metrics and the model file. CI checks them later.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Data["data/generated"] --> Split{"split by date"}
+  Split --> Train["older rows: train"]
+  Split --> Test["newest rows: test"]
+  Train --> Model["model.zip"]
+  Model --> Score["score on test rows"]
+  Test --> Score
+  Base["baseline guess"] --> Score
+  Score --> M["models/metrics.json"]
+```
+
+#### Words to know
+
+- **Feature:** One input column for a model, such as month or crop.
+- **Regression:** A model that predicts a number, such as a price or a duration.
+- **Classification:** A model that predicts a label, such as a category name.
 
 #### What to build
 
@@ -1368,7 +2903,21 @@ cat models/metrics.json
 
 #### Files to create or update
 
-- `src/GuSpace.ML.Trainer/CatchUp/**`: training code for catch up
+##### `src/GuSpace.ML.Trainer/CatchUp/**`
+
+- **What it is:** Training code for catch up.
+- **What goes inside:** The training command: load data, split by date, train, score, compare with the baseline, save.
+- **Sample:** below.
+
+```csharp
+var ml = new MLContext(seed: 42);
+var data = ml.Data.LoadFromEnumerable(rows);
+var train = ml.Data.FilterRowsByColumn(data, "DayIndex", upperBound: cutOff);
+var test  = ml.Data.FilterRowsByColumn(data, "DayIndex", lowerBound: cutOff);
+var model = pipeline.Fit(train);
+var m = ml.Regression.Evaluate(model.Transform(test));
+Console.WriteLine($"RMSE {m.RootMeanSquaredError:F2}");
+```
 
 #### How this fits the project
 
@@ -1396,12 +2945,23 @@ cat models/metrics.json
 
 - `models/metrics.json` shows the new metrics.
 
+#### Common mistakes
+
+- A random split on time data. The model then peeks at the future.
+- No baseline. You cannot tell if the model helps.
+- No seed. The metrics change on every run.
+- Features that hold the answer, such as the final price itself.
+
 #### Hints
 
 - Generate the data first: `dotnet run --project tools/GuSpace.DataGen -- generate --seed 42 --out data/generated`.
 - Use `new MLContext(seed: 42)`. Results then repeat on every run.
 - Split time-based data by date. A random split leaks the future into training.
 - Compare every model with a simple baseline, such as last week's average.
+
+#### Learn more
+
+- [ML.NET tutorials](https://learn.microsoft.com/dotnet/machine-learning/)
 
 #### Done when
 
@@ -1418,9 +2978,47 @@ cat models/metrics.json
 - **Branch:** `feature/issue-20-serve-predictions`
 - **Depends on:** #18, #19
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - A model helps only when the app uses it safely.
+- Deadline cards help only when the date is right. Faculty confirm it.
+- Flood alerts protect channels from spam bursts.
+- A missing model must not break chat.
+- You learn model serving, date parsing, spike detection and safe fallbacks.
+
+#### Example
+
+1. A teacher posts "Viva on 15 Jan". A deadline card appears for her to confirm.
+2. She confirms. Students see the card at the top of the channel.
+3. A bot posts 60 messages a minute. Spike detection turns on slow mode.
+4. With the ranker missing, catch-up returns 503 and chat still works.
+
+#### The idea in simple words
+
+- Training happens once. **Serving** runs the model on every request.
+- `PredictionEnginePool` keeps ready model runners. It is fast and thread-safe.
+- Every answer shows a range or a confidence and the model version.
+- If the model file is missing, the API says 503. It never crashes.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Req["GET /api/v1/predictions/..."] --> Pool["PredictionEnginePool"]
+  File["models/*.zip"] -- hot reload --> Pool
+  Pool --> Resp["range + modelVersion"]
+  Pool -. file missing .-> E503["503 ProblemDetails"]
+```
+
+#### Words to know
+
+- **`PredictionEnginePool`:** A ready pool of model runners for the API. It is fast and safe with many users.
+- **Hot reload:** The API picks up a new model file without a restart.
+- **API versioning:** Keep `/api/v1` working while you add `/api/v2`. Old clients keep working.
+- **ML.NET:** Microsoft's machine learning library for C#. You train and run models in .NET.
+- **ProblemDetails:** A standard JSON shape for API errors, with a title, status and details.
 
 #### What to build
 
@@ -1433,8 +3031,41 @@ cat models/metrics.json
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Controllers/PredictionsController.cs`: the predictions endpoints
-- `src/GuSpace.Application/CatchUp/**`: services, DTOs and validators for catch up
+##### `src/GuSpace.Api/Controllers/PredictionsController.cs`
+
+- **What it is:** The predictions endpoints.
+- **What goes inside:** Thin actions: read the DTO, call a service, return the right status code.
+- **Sample:** below.
+
+```csharp
+[ApiController]
+[Route("api/v1/predictions")]
+public sealed class PredictionsController(IPredictionService service) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<PredictionDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreatePredictionRequest req, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(req, ct);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+    }
+}
+```
+
+##### `src/GuSpace.Application/CatchUp/**`
+
+- **What it is:** Services, DTOs and validators for catch up.
+- **What goes inside:** Request and response DTOs, a validator per request, the service interface and its class.
+- **Sample:** below.
+
+```csharp
+public sealed record CreatePredictionRequest(int CategoryId, decimal Quantity);
+
+public sealed class CreatePredictionValidator : AbstractValidator<CreatePredictionRequest>
+{
+    public CreatePredictionValidator() => RuleFor(x => x.Quantity).GreaterThan(0);
+}
+```
 
 #### How this fits the project
 
@@ -1471,11 +3102,22 @@ curl -s "$API/api/v1/predictions/catch-up?channelId=1" -H "Authorization: Bearer
 - Post a deadline message, then a flood of messages.
 - Check the card and slow mode.
 
+#### Common mistakes
+
+- Creating a new `PredictionEngine` per request.
+- Returning one exact number with no range.
+- Loading the model from a hard-coded laptop path.
+
 #### Hints
 
 - Register `PredictionEnginePool<TIn, TOut>` with `FromFile(..., watchForChanges: true)`.
 - Never create a `PredictionEngine` per request. It is slow and not thread-safe.
 - Return the model version with each prediction. It helps in Q&A and debugging.
+
+#### Learn more
+
+- [Serve an ML.NET model in a web API](https://learn.microsoft.com/dotnet/machine-learning/how-to-guides/serve-model-web-api-ml-net)
+- [ML.NET tutorials](https://learn.microsoft.com/dotnet/machine-learning/)
 
 #### Done when
 
@@ -1493,10 +3135,45 @@ curl -s "$API/api/v1/predictions/catch-up?channelId=1" -H "Authorization: Bearer
 - **Branch:** `feature/issue-21-model-gate`
 - **Depends on:** #18, #3
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - A model that gets worse is a bug.
 - CI must catch it like a failing test.
+- A change in features or data can make a model worse with no error message.
+- The gate turns "the model got worse" into a red check, like a failing test.
+- Faculty can see the metrics of every PR in the run summary.
+- You learn to treat models like code: tested, reviewed and versioned.
+
+#### Example
+
+1. The main model has an error of 210 on the test set. The limit is 250.
+2. A member removes a feature by mistake. The error jumps to 290.
+3. The `model-gate` job prints `FAIL` and exits with 1. The PR cannot merge.
+4. The member puts the feature back. The gate turns green.
+
+#### The idea in simple words
+
+- A model can get worse after a code change. That is a bug.
+- The **model gate** retrains in CI and compares metrics with set limits.
+- If a metric falls below its limit, the gate fails the PR, like a failing test.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  PR["PR"] --> Gen["generate data, seed 42"] --> Train["train-all"] --> Gate{"metrics above limits?"}
+  Gate -- yes --> Green["green check"]
+  Gate -- no --> Red["red check, PR blocked"]
+```
+
+#### Words to know
+
+- **Model quality gate:** A CI step that fails when a model's metric drops below a set limit.
+- **CI (continuous integration):** GitHub Actions builds and tests every PR on a clean machine. A red check blocks the merge.
+- **Seed:** A start number for the random generator. The same seed gives the same data every time.
+- **Metric:** A number that scores a model. RMSE and MAE measure the average error.
 
 #### What to build
 
@@ -1510,8 +3187,37 @@ curl -s "$API/api/v1/predictions/catch-up?channelId=1" -H "Authorization: Bearer
 
 #### Files to create or update
 
-- `.github/workflows/ci.yml`: the CI pipeline that runs on every PR
-- `src/GuSpace.ML.Trainer/QualityGate.cs`: compares model metrics with the thresholds
+##### `.github/workflows/ci.yml`
+
+- **What it is:** The CI pipeline that runs on every PR.
+- **What goes inside:** Jobs and steps that GitHub runs on every PR. Each step is one command.
+- **Sample:** below.
+
+```yaml
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet build -c Release
+      - run: dotnet format --verify-no-changes
+      - run: dotnet test -c Release
+```
+
+##### `src/GuSpace.ML.Trainer/QualityGate.cs`
+
+- **What it is:** Compares model metrics with the thresholds.
+- **What goes inside:** Read `metrics.json` and the limits. Print a table. Exit with 1 when a metric fails.
+- **Sample:** below.
+
+```csharp
+var failed = limits.Where(l => metrics[l.Name] < l.Minimum).ToList();
+foreach (var f in failed)
+    Console.WriteLine($"FAIL {f.Name}: {metrics[f.Name]:F3} < {f.Minimum}");
+return failed.Count == 0 ? 0 : 1;
+```
 
 #### How this fits the project
 
@@ -1538,11 +3244,22 @@ cat models/metrics.json
 - The gate exits with 1 after you raise a threshold above the metric.
 - The PR run summary shows the metrics table.
 
+#### Common mistakes
+
+- Limits so low that any model passes.
+- Random data in CI. Use the fixed seed.
+- Returning exit code 0 even when a check fails.
+
 #### Hints
 
 - The course lead adds the variable under Settings, then Secrets and variables, then Actions.
 - Return a non-zero exit code from the trainer when a check fails.
 - Keep the thresholds in `appsettings.json`. Faculty can then review them in the PR.
+
+#### Learn more
+
+- [GitHub Actions quickstart](https://docs.github.com/actions/writing-workflows/quickstart)
+- [ML.NET tutorials](https://learn.microsoft.com/dotnet/machine-learning/)
 
 #### Done when
 
@@ -1563,9 +3280,48 @@ cat models/metrics.json
 - **Branch:** `feature/issue-22-angular-shell`
 - **Depends on:** #13
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - The shell decides how every later screen loads, signs in and looks.
+- Every screen in M6 and M7 sits inside this shell.
+- Lazy routes keep the first page load small on a phone.
+- Guards and the interceptor protect every page in one place.
+- You learn routing, guards, interceptors, signals and Bootstrap layout.
+
+#### Example
+
+1. A Student logs in. The navbar shows only the Student menu.
+2. They type the admin URL by hand. The guard sends them back.
+3. After 15 minutes the API returns 401. The interceptor refreshes once and retries.
+4. The user never notices. The page just works.
+
+#### The idea in simple words
+
+- The **shell** is the frame around every page: navbar, routes and login.
+- **Lazy routes** load a page's code only when the user opens it.
+- A **guard** stops a user from opening a page of another role.
+- An **interceptor** adds the token to every call and refreshes it once on 401.
+- A **signal** holds the current user. The navbar updates when it changes.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Browser --> Router{"Angular router"}
+  Router -- guard OK --> Page["lazy page"]
+  Router -- guard fails --> Login["login page"]
+  Page --> Svc["service"] --> Int["auth interceptor adds token"] --> API["API"]
+```
+
+#### Words to know
+
+- **Route guard:** Angular code that decides whether the user may open a page.
+- **HTTP interceptor:** Angular code that sees every HTTP call. It can add a token or handle errors.
+- **Lazy loading:** The browser downloads a page's code only when the user opens that page.
+- **Signal:** An Angular value that tells the screen to update when it changes.
+- **Environment file:** A TypeScript file with settings for one place, such as the API address in development.
 
 #### What to build
 
@@ -1587,7 +3343,18 @@ cat models/metrics.json
 
 #### Files to create or update
 
-- `web/gu-space-web/src/app/**`: the Angular app
+##### `web/gu-space-web/src/app/**`
+
+- **What it is:** The Angular app.
+- **What goes inside:** Feature folders with components, services, routes, guards and interceptors.
+- **Sample:** below.
+
+```typescript
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthService).token();
+  return next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);
+};
+```
 
 #### How this fits the project
 
@@ -1628,12 +3395,23 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - The network tab loads a new file when you open a lazy route.
 - `npx ng build` ends with no errors.
 
+#### Common mistakes
+
+- Using `any` types. You lose the help of TypeScript.
+- Storing the token in a URL or logging it.
+- A refresh loop: the refresh call itself returns 401 and calls refresh again.
+
 #### Hints
 
 - Generate a guard with `npx ng generate guard core/role`.
 - Use `loadComponent` or `loadChildren` for lazy routes.
 - Register interceptors with `provideHttpClient(withInterceptors([...]))`.
 - Keep tokens out of URLs and out of console logs.
+
+#### Learn more
+
+- [Angular tutorials](https://angular.dev/tutorials)
+- [Angular routing](https://angular.dev/guide/routing)
 
 #### Done when
 
@@ -1651,10 +3429,47 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - **Branch:** `feature/issue-23-chat-shell`
 - **Depends on:** #22
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - People spend all day in this screen.
 - It must stay fast and easy to read.
+- People spend all day in this screen. It must stay fast with thousands of messages.
+- Virtual scroll draws only the visible messages.
+- Keyboard support lets everyone use the chat.
+- You learn CSS Grid, signals, CDK virtual scroll and cursor loading.
+
+#### Example
+
+1. Riya opens the app. The space switcher shows CSE with a badge of 12.
+2. She opens CSE 2nd year. The list shows the last 50 messages.
+3. She scrolls up. The next 50 load from the cursor.
+4. She opens a thread. It shows in the side panel.
+
+#### The idea in simple words
+
+- A screen is a set of **components**. Each component has a template, a class and styles.
+- Components show data. **Services** call the API.
+- **Reactive forms** keep form rules in TypeScript, so you can test them.
+- RxJS operators handle typing, timers and cancelled calls.
+- Every screen works on a 360 px phone and with the keyboard.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  User --> Cmp["component template"]
+  Cmp --> Form["reactive form + validators"]
+  Cmp --> Svc["feature service"] --> API["API through the gateway"]
+  API --> Svc --> Sig["signal or observable"] --> Cmp
+```
+
+#### Words to know
+
+- **Signal:** An Angular value that tells the screen to update when it changes.
+- **Paging:** Return a large list in small pages, such as 20 rows at a time.
+- **Accessibility:** Everyone can use the app: screen readers (ARIA labels), keyboard only and small phones.
 
 #### What to build
 
@@ -1667,7 +3482,19 @@ npx ng test --watch=false --browsers=ChromeHeadless
 
 #### Files to create or update
 
-- `web/gu-space-web/src/app/chat/**`: Angular pages and services for chat
+##### `web/gu-space-web/src/app/chat/**`
+
+- **What it is:** Angular pages and services for chat.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
 
 #### How this fits the project
 
@@ -1707,12 +3534,26 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - Open a channel with 5,000 messages at 360 px width.
 - The unit tests pass.
 
+#### Common mistakes
+
+- Calling `HttpClient` straight from a component.
+- Forgetting to unsubscribe. Use `takeUntilDestroyed()`.
+- No loading or empty state. The user sees a blank page.
+- Inputs with no label. Screen readers cannot name them.
+
 #### Hints
 
 - Generate parts with the CLI, such as `npx ng generate component <feature>/<name>`.
 - Keep API calls in services. Components only call services.
 - Use `takeUntilDestroyed()` to stop subscriptions when a component closes.
 - Check every screen at 360 px width in the browser dev tools.
+
+#### Learn more
+
+- [Angular tutorials](https://angular.dev/tutorials)
+- [Angular reactive forms](https://angular.dev/guide/forms/reactive-forms)
+- [RxJS operators](https://rxjs.dev/guide/operators)
+- [Bootstrap 5 docs](https://getbootstrap.com/docs/5.3/getting-started/introduction/)
 
 #### Done when
 
@@ -1729,9 +3570,48 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - **Branch:** `feature/issue-24-compose-box`
 - **Depends on:** #22
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Posting must be quick, and tags must reach the right people.
+- Posting must feel quick. Tags must reach the right people.
+- Typeahead after `@` stops wrong names.
+- Upload progress shows that a big file is still on its way.
+- You learn reactive forms, typeahead with RxJS, validators and uploads.
+
+#### Example
+
+1. Riya types `@arj`. After a short pause the box suggests Arjun Mehta.
+2. She attaches a 4 MB PDF. A bar shows the upload progress.
+3. She tries to send an empty message. The Send button stays off.
+4. She edits after an admin changed it. The app says "someone changed this message".
+
+#### The idea in simple words
+
+- A screen is a set of **components**. Each component has a template, a class and styles.
+- Components show data. **Services** call the API.
+- **Reactive forms** keep form rules in TypeScript, so you can test them.
+- RxJS operators handle typing, timers and cancelled calls.
+- Every screen works on a 360 px phone and with the keyboard.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  User --> Cmp["component template"]
+  Cmp --> Form["reactive form + validators"]
+  Cmp --> Svc["feature service"] --> API["API through the gateway"]
+  API --> Svc --> Sig["signal or observable"] --> Cmp
+```
+
+#### Words to know
+
+- **Docker Compose:** A tool that starts many containers from one file, `docker-compose.yml`, with one command.
+- **Reactive form:** An Angular form that you build in TypeScript, with typed controls and validators.
+- **RxJS operators:** Tools for streams of values. `debounceTime` waits for typing to pause. `switchMap` cancels old calls.
+- **Validation:** Checks on the input before you use it, such as "quantity above 0".
+- **HTTP status code:** The result number, such as 201 created, 400 bad input or 409 conflict.
 
 #### What to build
 
@@ -1743,7 +3623,19 @@ npx ng test --watch=false --browsers=ChromeHeadless
 
 #### Files to create or update
 
-- `web/gu-space-web/src/app/chat/compose/**`: Angular parts for chat compose
+##### `web/gu-space-web/src/app/chat/compose/**`
+
+- **What it is:** Angular parts for chat compose.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
 
 #### How this fits the project
 
@@ -1780,12 +3672,26 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - Then attach a 12 MB file.
 - The unit tests pass.
 
+#### Common mistakes
+
+- Calling `HttpClient` straight from a component.
+- Forgetting to unsubscribe. Use `takeUntilDestroyed()`.
+- No loading or empty state. The user sees a blank page.
+- Inputs with no label. Screen readers cannot name them.
+
 #### Hints
 
 - Generate parts with the CLI, such as `npx ng generate component <feature>/<name>`.
 - Keep API calls in services. Components only call services.
 - Use `takeUntilDestroyed()` to stop subscriptions when a component closes.
 - Check every screen at 360 px width in the browser dev tools.
+
+#### Learn more
+
+- [Angular tutorials](https://angular.dev/tutorials)
+- [Angular reactive forms](https://angular.dev/guide/forms/reactive-forms)
+- [RxJS operators](https://rxjs.dev/guide/operators)
+- [Bootstrap 5 docs](https://getbootstrap.com/docs/5.3/getting-started/introduction/)
 
 #### Done when
 
@@ -1802,10 +3708,41 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - **Branch:** `feature/issue-25-people-directory`
 - **Depends on:** #22
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - People must find a person or an old message in seconds.
 - Space admins must manage access without IT help.
+- People must find a person or an old message in seconds.
+- Space admins must manage access without calling IT.
+- Highlights show why a result matched.
+- You learn search screens, filter chips and admin settings.
+
+#### Example
+
+1. Riya searches people for "mehta cse". She finds Arjun and opens a direct message.
+2. She searches "viva" with the filter `in: CSE 2nd year`.
+3. The word viva shows highlighted. A click opens the message in its channel.
+4. A space admin changes the Coding Club join rule from Open to Invite.
+
+#### The idea in simple words
+
+- A screen is a set of **components**. Each component has a template, a class and styles.
+- Components show data. **Services** call the API.
+- **Reactive forms** keep form rules in TypeScript, so you can test them.
+- RxJS operators handle typing, timers and cancelled calls.
+- Every screen works on a 360 px phone and with the keyboard.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  User --> Cmp["component template"]
+  Cmp --> Form["reactive form + validators"]
+  Cmp --> Svc["feature service"] --> API["API through the gateway"]
+  API --> Svc --> Sig["signal or observable"] --> Cmp
+```
 
 #### What to build
 
@@ -1817,9 +3754,47 @@ npx ng test --watch=false --browsers=ChromeHeadless
 
 #### Files to create or update
 
-- `web/gu-space-web/src/app/people/**`: Angular pages and services for people
-- `web/gu-space-web/src/app/search/**`: Angular pages and services for search
-- `web/gu-space-web/src/app/spaces/**`: Angular pages and services for spaces
+##### `web/gu-space-web/src/app/people/**`
+
+- **What it is:** Angular pages and services for people.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
+
+##### `web/gu-space-web/src/app/search/**`
+
+- **What it is:** Angular pages and services for search.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
+
+##### `web/gu-space-web/src/app/spaces/**`
+
+- **What it is:** Angular pages and services for spaces.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
 
 #### How this fits the project
 
@@ -1854,12 +3829,26 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - Then change a member's role in space settings.
 - The unit tests pass.
 
+#### Common mistakes
+
+- Calling `HttpClient` straight from a component.
+- Forgetting to unsubscribe. Use `takeUntilDestroyed()`.
+- No loading or empty state. The user sees a blank page.
+- Inputs with no label. Screen readers cannot name them.
+
 #### Hints
 
 - Generate parts with the CLI, such as `npx ng generate component <feature>/<name>`.
 - Keep API calls in services. Components only call services.
 - Use `takeUntilDestroyed()` to stop subscriptions when a component closes.
 - Check every screen at 360 px width in the browser dev tools.
+
+#### Learn more
+
+- [Angular tutorials](https://angular.dev/tutorials)
+- [Angular reactive forms](https://angular.dev/guide/forms/reactive-forms)
+- [RxJS operators](https://rxjs.dev/guide/operators)
+- [Bootstrap 5 docs](https://getbootstrap.com/docs/5.3/getting-started/introduction/)
 
 #### Done when
 
@@ -1877,10 +3866,46 @@ npx ng test --watch=false --browsers=ChromeHeadless
 - **Branch:** `feature/issue-26-angular-unit-tests`
 - **Depends on:** #23
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Frontend logic breaks quietly without tests.
 - This issue is the Assessment 4 checkpoint.
+- Frontend bugs hide well: a wrong label, a lost click, a broken refresh.
+- Tests catch them before users do, and they run in CI on every PR.
+- This issue is the Assessment 4 checkpoint.
+
+#### Example
+
+1. A spec fakes the API with `HttpTestingController`.
+2. It returns 401 once, then 200 after the refresh.
+3. The test checks that the interceptor called refresh exactly once.
+4. A later change breaks the refresh. This test turns red in CI.
+
+#### The idea in simple words
+
+- Angular tests run in a real browser with **Karma**.
+- **Jasmine** gives `describe`, `it` and `expect`.
+- `HttpTestingController` fakes the API. No server needs to run.
+- `fakeAsync` and `tick` move time forward, so a debounce test takes no real time.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Spec["*.spec.ts"] --> TB["TestBed builds the component"]
+  TB --> Spy["spies and HttpTestingController"]
+  Spy --> Expect["expect(...)"]
+  Expect --> Karma["Karma runs in ChromeHeadless"]
+```
+
+#### Words to know
+
+- **Angular component:** One piece of screen: an HTML template, a TypeScript class and styles.
+- **Jasmine and Karma:** Jasmine writes Angular tests. Karma runs them in a browser.
+- **HTTP interceptor:** Angular code that sees every HTTP call. It can add a token or handle errors.
+- **CI (continuous integration):** GitHub Actions builds and tests every PR on a clean machine. A red check blocks the merge.
 
 #### What to build
 
@@ -1893,7 +3918,18 @@ npx ng test --watch=false --browsers=ChromeHeadless
 
 #### Files to create or update
 
-- `web/gu-space-web/src/**/*.spec.ts`: Angular unit tests
+##### `web/gu-space-web/src/**/*.spec.ts`
+
+- **What it is:** Angular unit tests.
+- **What goes inside:** One spec file next to each component and service.
+- **Sample:** below.
+
+```typescript
+it('loads items from the API', () => {
+  service.list().subscribe(items => expect(items.length).toBe(1));
+  httpMock.expectOne('/api/v1/items').flush([{ id: 1 }]);
+});
+```
 
 #### How this fits the project
 
@@ -1916,12 +3952,22 @@ npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
 - The report shows tests for at least 4 components and 3 services.
 - CI runs the same command.
 
+#### Common mistakes
+
+- Tests that call the real API.
+- Forgetting `httpMock.verify()`. Extra calls then go unseen.
+- Testing private details in place of what the user sees.
+
 #### Hints
 
 - Call `httpMock.verify()` in `afterEach`. It fails a test on unexpected calls.
 - Fake a service with `jasmine.createSpyObj`.
 - Skip a debounce with `tick(300)` inside `fakeAsync`.
 - `ChromeHeadless` needs Chrome or Chromium on the machine.
+
+#### Learn more
+
+- [Angular testing guide](https://angular.dev/guide/testing)
 
 #### Done when
 
@@ -1942,10 +3988,48 @@ npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
 - **Branch:** `feature/issue-27-angular-end-to-end`
 - **Depends on:** #23, #24
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Each layer works alone.
 - This issue makes the full flow work, from form to database and back.
+- Up to now, each layer worked alone. Real users need the whole path.
+- Wrong URLs, CORS and error shapes appear only when the parts meet.
+- The panel will follow this exact path in the demo.
+- You learn environments, proxies, CORS and error handling across layers.
+
+#### Example
+
+1. A Student fills the main form and clicks Save.
+2. The call goes through the proxy to the API. The API saves the row and returns 201.
+3. The Student then sends bad input. The API returns 400 with field errors.
+4. The error interceptor shows each message under the right field.
+
+#### The idea in simple words
+
+- Each part works alone. Now the whole path must work: screen to database and back.
+- **Environment files** hold the API address for each place: laptop, staging, production.
+- In development, `proxy.conf.json` sends `/api` calls to the backend. CORS problems then disappear.
+- One **error interceptor** shows every API error the same way.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  F["the compose box"] --> C["MessagesController"] --> S["the message service"] --> D[("EF Core and SQL Server")] --> B["SignalR, back to every open screen"]
+```
+
+#### Words to know
+
+- **Layer:** A group of code with one job: Domain (rules), Application (use cases), Infrastructure (database), Api (HTTP).
+- **Environment file:** A TypeScript file with settings for one place, such as the API address in development.
+- **API gateway (YARP):** One front door. It sends each request to the right service.
+- **CORS:** A browser rule. A page from one address can call an API on another only if the API allows it.
+- **Authorization policy:** A named rule, such as "owns this record". The API checks it before an action runs.
+- **HTTP interceptor:** Angular code that sees every HTTP call. It can add a token or handle errors.
+- **ProblemDetails:** A standard JSON shape for API errors, with a title, status and details.
+- **Docker Compose:** A tool that starts many containers from one file, `docker-compose.yml`, with one command.
 
 #### What to build
 
@@ -1964,9 +4048,44 @@ npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
 
 #### Files to create or update
 
-- `web/gu-space-web/src/environments/**`: the API URL for each environment
-- `web/gu-space-web/proxy.conf.json`: sends `/api` calls to the backend during `ng serve`
-- `docs/end-to-end-flow.md`: the flow from the form to the database, step by step
+##### `web/gu-space-web/src/environments/**`
+
+- **What it is:** The API URL for each environment.
+- **What goes inside:** One file per place, each with the API base URL.
+- **Sample:** below.
+
+```typescript
+export const environment = {
+  production: false,
+  apiBaseUrl: '/api'
+};
+```
+
+##### `web/gu-space-web/proxy.conf.json`
+
+- **What it is:** Sends `/api` calls to the backend during `ng serve`.
+- **What goes inside:** Send `/api` calls from `ng serve` to the backend.
+- **Sample:** below.
+
+```json
+{
+  "/api": { "target": "http://localhost:5080", "secure": false }
+}
+```
+
+##### `docs/end-to-end-flow.md`
+
+- **What it is:** The flow from the form to the database, step by step.
+- **What goes inside:** A numbered list of each hop, with the file name and what it does.
+- **Sample:** below.
+
+```markdown
+1. The form calls `ExampleService.create()` (web/.../example.service.ts).
+2. The interceptor adds the token.
+3. The gateway sends `/api/...` to the API.
+4. `ExampleController.Create` validates and calls the service.
+5. EF Core saves the row. The API returns 201.
+```
 
 #### How this fits the project
 
@@ -2004,11 +4123,22 @@ npx ng build --configuration production
 - A validation error appears next to the right field.
 - `docs/end-to-end-flow.md` lists every step with file names.
 
+#### Common mistakes
+
+- Hard-coding `http://localhost:5080` inside a component.
+- Allowing every origin in CORS.
+- Showing raw JSON errors to the user.
+
 #### Hints
 
 - Create the environment files with `npx ng generate environments`.
 - Add `"proxyConfig": "proxy.conf.json"` to the serve options in `angular.json`.
 - Open the network tab. Check each request URL, status and response.
+
+#### Learn more
+
+- [CORS in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors)
+- [Angular tutorials](https://angular.dev/tutorials)
 
 #### Done when
 
@@ -2025,10 +4155,54 @@ npx ng build --configuration production
 - **Branch:** `feature/issue-28-move-email-alerts`
 - **Depends on:** #10
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Email has its own speed and failures.
 - A split shows the real trade-offs.
+- Email has its own speed and failures. It must not slow chat.
+- One digest per hour beats one email per mention.
+- Each mention must reach the digest once only.
+- You learn microservices, RabbitMQ, the outbox, idempotency and YARP.
+
+#### Example
+
+1. Riya mentions Arjun. The API commits and writes `UserMentioned` to the outbox.
+2. NotifierService adds it to Arjun's hourly digest.
+3. RabbitMQ delivers the message again. The service sees the id and skips it.
+4. At 15:00, Mailpit shows one digest email with 3 mentions.
+
+#### The idea in simple words
+
+- A **microservice** is a small app with its own database and its own job.
+- The API and NotifierService never share tables. They talk through **RabbitMQ** messages.
+- The API saves the change and the message together (the **outbox**). Then it sends the message.
+- NotifierService may get a message twice. It must handle it once only.
+- The **YARP gateway** is the single front door for the browser.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Web["Angular"] --> GW["YARP gateway :5100"]
+  GW --> Api["GuSpace.Api"]
+  GW --> Svc["GuSpace.NotifierService"]
+  Api --> DB1[("Api database")]
+  Api -- event after commit --> MQ[["RabbitMQ"]]
+  MQ --> Svc --> DB2[("NotifierService database")]
+  MQ -. 3 failures .-> DLQ[["dead-letter queue"]]
+```
+
+#### Words to know
+
+- **Microservice:** A small separate app with its own database. It talks to others through messages or HTTP.
+- **API gateway (YARP):** One front door. It sends each request to the right service.
+- **Test set:** Data the model never saw in training. You score the model on it.
+- **Domain event:** A record that something happened, such as `OrderPlaced`. Other code reacts to it.
+- **Outbox pattern:** Save the message in your own database in the same transaction. A worker sends it after commit.
+- **Dead-letter queue:** A side queue for messages that failed many times. A person checks them later.
+- **Message queue (RabbitMQ):** A post box between services. One service drops a message. Another picks it up later.
 
 #### What to build
 
@@ -2041,8 +4215,36 @@ npx ng build --configuration production
 
 #### Files to create or update
 
-- `src/GuSpace.NotifierService/**`: the NotifierService service
-- `src/GuSpace.Gateway/**`: the YARP gateway and its routes
+##### `src/GuSpace.NotifierService/**`
+
+- **What it is:** The NotifierService service.
+- **What goes inside:** The worker that reads messages, its own DbContext and the handled-message table.
+- **Sample:** below.
+
+```csharp
+if (await db.HandledMessages.AnyAsync(m => m.Id == msg.MessageId, ct))
+    return;   // seen before: do nothing
+db.HandledMessages.Add(new(msg.MessageId));
+// create the record from the message here
+await db.SaveChangesAsync(ct);
+```
+
+##### `src/GuSpace.Gateway/**`
+
+- **What it is:** The YARP gateway and its routes.
+- **What goes inside:** YARP routes and clusters in `appsettings.json`. Each route sends a path to one service.
+- **Sample:** below.
+
+```json
+"ReverseProxy": {
+  "Routes": {
+    "api": { "ClusterId": "api", "Match": { "Path": "/api/{**rest}" } }
+  },
+  "Clusters": {
+    "api": { "Destinations": { "d1": { "Address": "http://api:8080" } } }
+  }
+}
+```
 
 #### How this fits the project
 
@@ -2087,11 +4289,24 @@ curl -s "http://localhost:5100/api/v1/spaces" -H "Authorization: Bearer $TOKEN"
 - Start the service.
 - Check the inbox at http://localhost:8025.
 
+#### Common mistakes
+
+- Sharing one database between both services.
+- Sending the message before the commit. A rollback then leaves a ghost message.
+- Creating two records for one repeated message.
+- Letting the browser call each service directly.
+
 #### Hints
 
 - Watch the queues on the RabbitMQ admin page at http://localhost:15672.
 - Publish events only after the database commit.
 - Store each handled message id. Skip a message you have seen before.
+
+#### Learn more
+
+- [.NET microservices guide](https://learn.microsoft.com/dotnet/architecture/microservices/)
+- [RabbitMQ tutorials](https://www.rabbitmq.com/tutorials)
+- [YARP getting started](https://learn.microsoft.com/aspnet/core/fundamentals/servers/yarp/getting-started)
 
 #### Done when
 
@@ -2108,10 +4323,49 @@ curl -s "http://localhost:5100/api/v1/spaces" -H "Authorization: Bearer $TOKEN"
 - **Branch:** `feature/issue-29-deliver-messages-live`
 - **Depends on:** #10, #23
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Chat must feel instant.
 - Nobody should press refresh to see a reply.
+- Chat must feel instant.
+- One group per channel sends updates only to its members.
+- After a reconnect, the app loads what it missed.
+- You learn SignalR groups, JWT on hubs, typing signs and reconnects.
+
+#### Example
+
+1. Riya and Arjun both have CSE 2nd year open.
+2. Arjun posts. Riya sees it within a second.
+3. Riya's Wi-Fi drops for 20 seconds. The service reconnects.
+4. It loads the 3 messages she missed.
+
+#### The idea in simple words
+
+- Normal HTTP waits for the browser to ask. **SignalR** lets the server push.
+- The browser opens one long connection to a **hub**.
+- When data changes, the server sends a small message to the right group.
+- If the connection drops, the client reconnects. A manual refresh still works.
+
+#### The picture
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant H as SignalR hub
+  participant S as Service
+  B->>H: connect with JWT
+  S->>H: data changed
+  H-->>B: push update
+  B->>B: update the screen
+```
+
+#### Words to know
+
+- **Signal:** An Angular value that tells the screen to update when it changes.
+- **SignalR:** A .NET library that pushes live updates from the server to open browser pages.
+- **JWT (JSON Web Token):** A signed text token that says who you are. The API checks the signature on every call.
 
 #### What to build
 
@@ -2123,8 +4377,34 @@ curl -s "http://localhost:5100/api/v1/spaces" -H "Authorization: Bearer $TOKEN"
 
 #### Files to create or update
 
-- `src/GuSpace.Api/Hubs/**`: the SignalR hub
-- `web/gu-space-web/src/app/core/live.service.ts`: the live service
+##### `src/GuSpace.Api/Hubs/**`
+
+- **What it is:** The SignalR hub.
+- **What goes inside:** The SignalR hub class. It adds users to groups and sends updates.
+- **Sample:** below.
+
+```csharp
+[Authorize]
+public sealed class LiveHub : Hub
+{
+    public Task Join(string group) => Groups.AddToGroupAsync(Context.ConnectionId, group);
+}
+// elsewhere: await hub.Clients.Group(group).SendAsync("updated", dto);
+```
+
+##### `web/gu-space-web/src/app/core/live.service.ts`
+
+- **What it is:** The live service.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
 
 #### How this fits the project
 
@@ -2150,6 +4430,12 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 - Open one channel in two browsers.
 - Post from one and watch the other.
 
+#### Common mistakes
+
+- Sending every update to every user. Use groups.
+- Leaving the hub open with no JWT check.
+- No reconnect. The screen freezes after a network blip.
+
 #### Hints
 
 - Add the hub with `builder.Services.AddSignalR()` and `app.MapHub<T>("/hubs/...")`.
@@ -2158,6 +4444,10 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 - Generate parts with the CLI, such as `npx ng generate component <feature>/<name>`.
 - Keep API calls in services. Components only call services.
 - Use `takeUntilDestroyed()` to stop subscriptions when a component closes.
+
+#### Learn more
+
+- [SignalR introduction](https://learn.microsoft.com/aspnet/core/signalr/introduction)
 
 #### Done when
 
@@ -2175,9 +4465,49 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 - **Branch:** `feature/issue-30-ai-catch-up`
 - **Depends on:** #20, #23
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - People should catch up in one minute and find things in their own words.
+- People should catch up in one minute.
+- Each catch-up point links to a real message id, so readers can check it.
+- Rewrites help people write politely, but the sender decides.
+- You learn grounded summaries, plain-word search, diffs and fallbacks.
+
+#### Example
+
+1. Riya taps Catch up on 200 unread messages.
+2. She gets 5 points, each with a link to its message.
+3. A point names a date not in the messages. The check fails. She sees the ranked list instead.
+4. She asks for a polite rewrite of a complaint. She sees a diff and decides to send her own words.
+
+#### The idea in simple words
+
+- An **LLM** is good with words. It is bad with exact facts and numbers.
+- Your code sends a clear system prompt and the user's text as data.
+- The LLM answers in JSON. Your code checks every field before use.
+- Numbers always come from the database or a trained model. The LLM only words them.
+- The user reviews the AI draft. Nothing saves until the user confirms.
+- When the LLM is slow or down, a plain path still works.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  U["User text"] --> P["System prompt + user text as data"]
+  P --> L["IChatClient: Ollama, OpenAI or Fake"]
+  L --> J["JSON reply"] --> V{"checks pass?"}
+  V -- yes --> D["draft shown for review"] --> C["user confirms, then save"]
+  V -- no --> F["template fallback"]
+```
+
+#### Words to know
+
+- **LLM and `IChatClient`:** An LLM writes text. `IChatClient` is one C# interface for Ollama, OpenAI or a fake client.
+- **Fake client:** A test LLM that returns fixed replies. Tests run with no key and no network.
+- **API versioning:** Keep `/api/v1` working while you add `/api/v2`. Old clients keep working.
+- **Prompt injection:** User text that tries to give the LLM new orders, such as "ignore previous instructions".
 
 #### What to build
 
@@ -2192,9 +4522,55 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 
 #### Files to create or update
 
-- `src/GuSpace.Infrastructure/Llm/**`: the `IChatClient` setup and the provider switch
-- `src/GuSpace.Api/Controllers/AssistController.cs`: the assist endpoints
-- `web/gu-space-web/src/app/catch-up/**`: Angular pages and services for catch up
+##### `src/GuSpace.Infrastructure/Llm/**`
+
+- **What it is:** The `IChatClient` setup and the provider switch.
+- **What goes inside:** The `IChatClient` set-up with the provider switch, the prompts and the reply checks.
+- **Sample:** below.
+
+```csharp
+IChatClient client = provider switch
+{
+    "Ollama" => new OllamaApiClient(new Uri(endpoint), model),
+    "Fake"   => new FakeChatClient(),
+    _ => throw new InvalidOperationException($"Unknown LLM provider {provider}")
+};
+```
+
+##### `src/GuSpace.Api/Controllers/AssistController.cs`
+
+- **What it is:** The assist endpoints.
+- **What goes inside:** Thin actions: read the DTO, call a service, return the right status code.
+- **Sample:** below.
+
+```csharp
+[ApiController]
+[Route("api/v1/assists")]
+public sealed class AssistsController(IAssistService service) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<AssistDto>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> Create(CreateAssistRequest req, CancellationToken ct)
+    {
+        var dto = await service.CreateAsync(req, ct);
+        return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
+    }
+}
+```
+
+##### `web/gu-space-web/src/app/catch-up/**`
+
+- **What it is:** Angular pages and services for catch up.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
 
 #### How this fits the project
 
@@ -2237,6 +4613,13 @@ dotnet test --filter Assist
 
 - All tests pass.
 
+#### Common mistakes
+
+- Trusting the LLM output with no checks.
+- Letting the LLM invent a number.
+- Pasting user text into the instructions part of the prompt.
+- Calling a paid API in tests. Use `FakeChatClient`.
+
 #### Hints
 
 - Set `Llm__Provider=Fake` to work without a model.
@@ -2245,6 +4628,11 @@ dotnet test --filter Assist
 - The LLM never produces a number. Numbers come from the database or a model.
 - Generate parts with the CLI, such as `npx ng generate component <feature>/<name>`.
 - Keep API calls in services. Components only call services.
+
+#### Learn more
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai)
+- [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
 
 #### Done when
 
@@ -2262,9 +4650,39 @@ dotnet test --filter Assist
 - **Branch:** `feature/issue-31-notices`
 - **Depends on:** #9, #23
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Faculty need to know who has seen an important notice.
+- Faculty need to know who has seen an important notice.
+- One tap from each student gives a clear list.
+- Read rates per notice show which channels work.
+
+#### Example
+
+1. The HOD posts "Exam form deadline 20 Jan" as read required.
+2. Students tap "I have read this".
+3. The HOD sees 112 of 140 read and a list of 28 names.
+4. The read-rate view shows 80%.
+
+#### The idea in simple words
+
+- Only your pod builds this feature. The other pod builds a different one.
+- The panel compares both pods, so plan it like a mini product.
+- Build it in layers: domain rules and tests, then the API, then the screen.
+- Reuse your core patterns: DTOs, policies, transactions and ProblemDetails.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Dom["Domain rules + tests"] --> Db["schema + migration"] --> Api["API + policies"] --> UI["Angular screen"] --> Demo["demo step"]
+```
+
+#### Words to know
+
+- **View:** A saved SELECT query. You read it like a table.
 
 #### What to build
 
@@ -2275,8 +4693,23 @@ dotnet test --filter Assist
 
 #### Files to create or update
 
-- `src/**/Notices/**`: all backend code for notices
-- `web/gu-space-web/src/app/notices/**`: Angular pages and services for notices
+##### `src/**/Notices/**`
+
+- **What it is:** All backend code for notices.
+
+##### `web/gu-space-web/src/app/notices/**`
+
+- **What it is:** Angular pages and services for notices.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
 
 #### How this fits the project
 
@@ -2305,11 +4738,22 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 - Post a read-required notice.
 - Confirm it as two students.
 
+#### Common mistakes
+
+- Building the UI first with fake data, then never wiring it.
+- Skipping policies. Variant endpoints need the same security as core ones.
+- Copying whole classes in place of reusing them.
+
 #### Hints
 
 - Build in layers: domain rules and tests first, then the API, then the UI.
 - Reuse the patterns from the core issues. Do not copy whole classes.
 - Agree on the API shape in the PR description before you build the UI.
+
+#### Learn more
+
+- [Create web APIs with ASP.NET Core](https://learn.microsoft.com/aspnet/core/web-api/)
+- [Angular tutorials](https://angular.dev/tutorials)
 
 #### Done when
 
@@ -2326,10 +4770,41 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 - **Branch:** `feature/issue-32-send-read-reminders`
 - **Depends on:** #31, #28
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Some people miss a notice.
 - Faculty also want to post at the right time.
+- Some people miss a notice. A reminder helps.
+- Faculty want to post at the right time, not when they happen to write.
+- A background service sends scheduled posts on time.
+
+#### Example
+
+1. After 24 hours, the API publishes `NoticeUnread` for 28 students.
+2. NotifierService sends each of them one reminder email.
+3. A teacher schedules "Lab starts now" for Monday 09:00.
+4. She cancels it on Sunday. Nothing posts.
+
+#### The idea in simple words
+
+- Only your pod builds this feature. The other pod builds a different one.
+- The panel compares both pods, so plan it like a mini product.
+- Build it in layers: domain rules and tests, then the API, then the screen.
+- Reuse your core patterns: DTOs, policies, transactions and ProblemDetails.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Dom["Domain rules + tests"] --> Db["schema + migration"] --> Api["API + policies"] --> UI["Angular screen"] --> Demo["demo step"]
+```
+
+#### Words to know
+
+- **Domain event:** A record that something happened, such as `OrderPlaced`. Other code reacts to it.
+- **Microservice:** A small separate app with its own database. It talks to others through messages or HTTP.
 
 #### What to build
 
@@ -2340,8 +4815,23 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 
 #### Files to create or update
 
-- `src/**/Scheduling/**`: all backend code for scheduling
-- `web/gu-space-web/src/app/notices/schedule/**`: Angular parts for notices schedule
+##### `src/**/Scheduling/**`
+
+- **What it is:** All backend code for scheduling.
+
+##### `web/gu-space-web/src/app/notices/schedule/**`
+
+- **What it is:** Angular parts for notices schedule.
+- **What goes inside:** A feature folder: a page component, smaller child components and one service for API calls.
+- **Sample:** below.
+
+```typescript
+@Component({ selector: 'app-example', templateUrl: './example.html' })
+export class ExamplePage {
+  private api = inject(ExampleService);
+  items = toSignal(this.api.list(), { initialValue: [] });
+}
+```
 
 #### How this fits the project
 
@@ -2368,11 +4858,22 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 - Schedule a message for 2 minutes ahead.
 - Watch it appear.
 
+#### Common mistakes
+
+- Building the UI first with fake data, then never wiring it.
+- Skipping policies. Variant endpoints need the same security as core ones.
+- Copying whole classes in place of reusing them.
+
 #### Hints
 
 - Build in layers: domain rules and tests first, then the API, then the UI.
 - Reuse the patterns from the core issues. Do not copy whole classes.
 - Agree on the API shape in the PR description before you build the UI.
+
+#### Learn more
+
+- [Create web APIs with ASP.NET Core](https://learn.microsoft.com/aspnet/core/web-api/)
+- [Angular tutorials](https://angular.dev/tutorials)
 
 #### Done when
 
@@ -2393,9 +4894,52 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 - **Branch:** `feature/issue-33-production-images`
 - **Depends on:** #28
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - One command must start the complete system that the panel will see.
+- The panel must see the whole system start with one command.
+- Small non-root images start fast and give attackers less to use.
+- The same images run in Compose, in Kubernetes and in the cloud.
+- You learn production Dockerfiles, nginx and health checks.
+
+#### Example
+
+1. Priya runs `docker compose --profile full up -d --build` on a clean laptop.
+2. Six containers start. All show `healthy` within two minutes.
+3. She opens http://localhost:8080 and logs in as a Student.
+4. `docker images` shows the API image at 210 MB.
+
+#### The idea in simple words
+
+- Production images hold only what the app needs to run.
+- Each .NET service and the Angular app gets its own image.
+- The Angular image builds with Node, then serves static files with nginx.
+- Compose `full` starts the whole system, the same way the panel will see it.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  subgraph full["docker compose --profile full"]
+    Web["web (nginx) :8080"] --> GW["gateway"]
+    GW --> Api["api"]
+    GW --> Svc["NotifierService"]
+    Api --> SQL[("sqlserver")]
+    Api --> MQ[["rabbitmq"]] --> Svc
+  end
+```
+
+#### Words to know
+
+- **Docker Compose:** A tool that starts many containers from one file, `docker-compose.yml`, with one command.
+- **Multi-stage build:** A Dockerfile with two parts. The first builds the code. The second copies only the output.
+- **Docker image:** A packed app with everything it needs to run. A Dockerfile is the recipe for it.
+- **Microservice:** A small separate app with its own database. It talks to others through messages or HTTP.
+- **Non-root user:** A normal user inside the container. An attacker who breaks in then gets fewer rights.
+- **Health check:** A small endpoint or command that answers "am I working?". Docker and Kubernetes call it.
+- **Pull request (PR):** A request to merge your branch into `dev`. Teammates review it, and CI tests it.
 
 #### What to build
 
@@ -2409,10 +4953,59 @@ cd web/gu-space-web && npm ci && npx ng serve   # terminal 2, keep it open
 
 #### Files to create or update
 
-- `src/*/Dockerfile`: one production Dockerfile for each .NET service
-- `web/gu-space-web/Dockerfile`: builds the Angular app and serves it with nginx
-- `web/gu-space-web/nginx.conf`: nginx settings for the Angular routes
-- `docker-compose.yml`: every container, with the `infra` and `full` profiles
+##### `src/*/Dockerfile`
+
+- **What it is:** One production Dockerfile for each .NET service.
+- **What goes inside:** One multi-stage Dockerfile per .NET service. Same shape as the API Dockerfile.
+
+##### `web/gu-space-web/Dockerfile`
+
+- **What it is:** Builds the Angular app and serves it with nginx.
+- **What goes inside:** Stage 1 builds Angular with Node. Stage 2 serves `dist/` with nginx.
+- **Sample:** below.
+
+```dockerfile
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npx ng build --configuration production
+
+FROM nginx:alpine
+COPY --from=build /app/dist/gu-space-web/browser /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+```
+
+##### `web/gu-space-web/nginx.conf`
+
+- **What it is:** Nginx settings for the Angular routes.
+- **What goes inside:** Serve the files and send unknown paths to `index.html`, so Angular routes work on refresh.
+- **Sample:** below.
+
+```nginx
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+
+##### `docker-compose.yml`
+
+- **What it is:** Every container, with the `infra` and `full` profiles.
+- **What goes inside:** One block per container. Each block has a port, a volume, `.env` settings and a health check.
+- **Sample:** below.
+
+```yaml
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: [infra, full]
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}   # read from .env
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd ... -Q 'SELECT 1'"]
+```
 
 #### How this fits the project
 
@@ -2451,12 +5044,24 @@ curl -I http://localhost:8080
 - `whoami` prints `app`.
 - http://localhost:8080 opens the app.
 
+#### Common mistakes
+
+- Shipping the SDK image. It is many times larger.
+- No health checks. Compose starts the API before SQL Server is ready.
+- Baking secrets into an image.
+
 #### Hints
 
 - Use `mcr.microsoft.com/dotnet/sdk:10.0` to build and `aspnet:10.0` to run.
 - Build Angular in a `node` LTS image. Serve it with `nginx:alpine`.
 - Add `try_files $uri $uri/ /index.html;` to `nginx.conf` for Angular routes.
 - Compare image sizes with `docker images`.
+
+#### Learn more
+
+- [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/)
+- [Containerize a .NET app](https://learn.microsoft.com/dotnet/core/docker/build-container)
+- [Docker Compose overview](https://docs.docker.com/compose/)
 
 #### Done when
 
@@ -2474,9 +5079,45 @@ curl -I http://localhost:8080
 - **Branch:** `feature/issue-34-cicd-pipeline`
 - **Depends on:** #33, #21
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Build, test, scan and deploy must run the same way every time.
+- Manual deploys go wrong: a missed step, the wrong version, a leaked password.
+- A pipeline does the same steps every time.
+- The SHA tag tells you which commit runs on staging.
+- You learn real CI/CD with GitHub Actions and GHCR.
+
+#### Example
+
+1. The pod merges `dev` into `main`.
+2. Tests pass. The pipeline builds images tagged `a1b2c3d` and `latest`.
+3. GHCR shows the new images. The deploy job waits.
+4. Faculty clicks Approve. Staging runs the new version.
+
+#### The idea in simple words
+
+- **CI** checks the code. **CD** ships it.
+- On a merge to `main`, the pipeline builds images and pushes them to GHCR.
+- Each image gets the commit SHA as a tag. You always know what runs.
+- A person approves the deploy to staging.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Merge["merge to main"] --> Tests["backend + frontend + sonar + model gate"]
+  Tests --> Img["build images, tag with SHA"] --> GHCR["push to GHCR"]
+  GHCR --> Approve{"manual approval"} --> Stage["deploy to staging"]
+```
+
+#### Words to know
+
+- **CI (continuous integration):** GitHub Actions builds and tests every PR on a clean machine. A red check blocks the merge.
+- **CD (continuous delivery):** The pipeline ships each approved change to a server on its own.
+- **Container registry (GHCR):** GitHub's store for Docker images. The pipeline pushes images there.
+- **Docker Compose:** A tool that starts many containers from one file, `docker-compose.yml`, with one command.
 
 #### What to build
 
@@ -2494,8 +5135,44 @@ curl -I http://localhost:8080
 
 #### Files to create or update
 
-- `.github/workflows/ci.yml`: the CI pipeline that runs on every PR
-- `.github/workflows/cd.yml`: the deploy pipeline
+##### `.github/workflows/ci.yml`
+
+- **What it is:** The CI pipeline that runs on every PR.
+- **What goes inside:** Jobs and steps that GitHub runs on every PR. Each step is one command.
+- **Sample:** below.
+
+```yaml
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet build -c Release
+      - run: dotnet format --verify-no-changes
+      - run: dotnet test -c Release
+```
+
+##### `.github/workflows/cd.yml`
+
+- **What it is:** The deploy pipeline.
+- **What goes inside:** A workflow that runs on `main`: build images, push to GHCR, then wait for approval.
+- **Sample:** below.
+
+```yaml
+on:
+  push:
+    branches: [main]
+jobs:
+  docker:
+    needs: [backend, frontend]
+    permissions: { packages: write }
+    runs-on: ubuntu-latest
+  deploy:
+    needs: docker
+    environment: staging      # a person approves here
+```
 
 #### How this fits the project
 
@@ -2517,12 +5194,23 @@ docker pull ghcr.io/gu-code-dev/gu-space-pod-b-api:latest
 - GHCR shows the image with the commit SHA tag.
 - The deploy job waits for approval.
 
+#### Common mistakes
+
+- Pushing images even when tests fail. Use `needs:`.
+- Printing secrets in logs.
+- Tagging only `latest`. You cannot tell which code runs.
+
 #### Hints
 
 - Log in to GHCR with `docker/login-action` and `secrets.GITHUB_TOKEN`.
 - Give the job `permissions: packages: write`.
 - The course lead creates a `staging` environment with required reviewers under Settings, then Environments.
 - Use `needs:` so the docker job runs only after the tests pass.
+
+#### Learn more
+
+- [GitHub Actions quickstart](https://docs.github.com/actions/writing-workflows/quickstart)
+- [Publish Docker images with GitHub Actions](https://docs.github.com/actions/use-cases-and-examples/publishing-packages/publishing-docker-images)
 
 #### Done when
 
@@ -2539,10 +5227,53 @@ docker pull ghcr.io/gu-code-dev/gu-space-pod-b-api:latest
 - **Branch:** `feature/issue-35-kubernetes`
 - **Depends on:** #33
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Most teams run containers on Kubernetes.
 - A local cluster makes the ideas concrete.
+- Real systems run many copies of each service and restart them on failure.
+- Kubernetes does that work for you. Most companies use it.
+- A local cluster lets you learn it for free, on your laptop.
+- Faculty asks about Deployments, probes and CronJobs in the M8 Q&A.
+
+#### Example
+
+1. The pod starts a kind cluster and applies `deploy/k8s/`.
+2. Two API pods run behind one Service.
+3. A member deletes one API pod. Requests keep working.
+4. Kubernetes starts a new pod within seconds.
+
+#### The idea in simple words
+
+- **Kubernetes** runs containers for you and restarts them when they fail.
+- A **Deployment** keeps a set number of pods alive. A **Service** gives them one address.
+- Probes tell Kubernetes when a pod is alive and ready.
+- A **CronJob** runs a task on a timetable.
+- kind runs a small Kubernetes cluster inside Docker on your laptop.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  In["Ingress"] --> GWs["gateway Service"] --> GWp["gateway pods"]
+  GWp --> ApiS["api Service"] --> Api1["api pod 1"]
+  ApiS --> Api2["api pod 2"]
+  CM["ConfigMap + Secret"] -.-> Api1
+  CJ["CronJob"] --> Job["nightly job pod"]
+```
+
+#### Words to know
+
+- **Kubernetes:** A system that runs many containers, restarts them and spreads the load.
+- **Pod and Deployment:** A pod runs one or more containers. A Deployment keeps the right number of pods alive.
+- **Microservice:** A small separate app with its own database. It talks to others through messages or HTTP.
+- **ConfigMap and Secret:** Kubernetes objects that hold settings and passwords for the pods.
+- **Ingress:** The Kubernetes door that lets outside web traffic reach a service.
+- **API gateway (YARP):** One front door. It sends each request to the right service.
+- **CronJob:** A Kubernetes job that runs on a timetable, such as every night at 2 am.
+- **Message queue (RabbitMQ):** A post box between services. One service drops a message. Another picks it up later.
 
 #### What to build
 
@@ -2558,7 +5289,27 @@ docker pull ghcr.io/gu-code-dev/gu-space-pod-b-api:latest
 
 #### Files to create or update
 
-- `deploy/k8s/*.yaml`: the Kubernetes manifests
+##### `deploy/k8s/*.yaml`
+
+- **What it is:** The Kubernetes manifests.
+- **What goes inside:** One YAML file per object: namespace, Deployments, Services, ConfigMap, Secret, Ingress and CronJobs.
+- **Sample:** below.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api, namespace: gu-space }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      containers:
+        - name: api
+          image: gu-space-api
+          readinessProbe: { httpGet: { path: /health/ready, port: 8080 } }
+```
 
 #### How this fits the project
 
@@ -2587,12 +5338,23 @@ kind delete cluster --name gu-space      # when you finish
 - A new Api pod replaces the one you deleted.
 - The test job ends with `Complete`.
 
+#### Common mistakes
+
+- Committing real secrets in a Secret file.
+- No readiness probe. Traffic reaches a pod before it is ready.
+- Forgetting `kind load docker-image`. The cluster cannot find your local image.
+
 #### Hints
 
 - Use `kubectl describe pod <name> -n gu-space` when a pod does not start.
 - Read a pod's logs with `kubectl logs <name> -n gu-space`.
 - Set `imagePullPolicy: IfNotPresent` for images that you load into kind.
 - Create the Secret from your `.env` values. Never commit real secrets.
+
+#### Learn more
+
+- [Kubernetes basics tutorial](https://kubernetes.io/docs/tutorials/kubernetes-basics/)
+- [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/)
 
 #### Done when
 
@@ -2610,9 +5372,47 @@ kind delete cluster --name gu-space      # when you finish
 - **Branch:** `feature/issue-36-cloud-plan`
 - **Depends on:** #33
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Your pod must explain where the system would run and what it would cost.
+- The panel will ask: where would this run for real users, and what would it cost?
+- A cloud plan shows you understand hosting, scaling and money.
+- You learn IaaS, PaaS and SaaS, and how to use a pricing calculator.
+
+#### Example
+
+1. The pod maps SQL Server in Docker to Azure SQL, Basic tier.
+2. It maps RabbitMQ to Azure Service Bus, Basic tier.
+3. The calculator shows the monthly cost of the pilot. The plan lists every input.
+4. At 100 times the users, the plan moves to bigger tiers and shows the new total.
+
+#### The idea in simple words
+
+- Each local part has a managed cloud service that does the same job.
+- **PaaS** services run the servers for you. You only deploy your app.
+- The cost depends on size, hours and traffic. The pricing calculator shows it.
+- Plan a cheap pilot first. Then show what 100 times the users would cost.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Local["Docker on a laptop"] --> Map{"map each part"}
+  Map --> App["App Service or Container Apps"]
+  Map --> Sql[("Azure SQL")]
+  Map --> Bus[["Service Bus"]]
+  Map --> KV["Key Vault"]
+  Map --> AI["Application Insights"]
+```
+
+#### Words to know
+
+- **Signal:** An Angular value that tells the screen to update when it changes.
+- **SignalR:** A .NET library that pushes live updates from the server to open browser pages.
+- **Message queue (RabbitMQ):** A post box between services. One service drops a message. Another picks it up later.
+- **IaaS, PaaS, SaaS:** Who runs what. IaaS: you run the server. PaaS: you run only the app. SaaS: you only use it.
 
 #### What to build
 
@@ -2632,8 +5432,22 @@ kind delete cluster --name gu-space      # when you finish
 
 #### Files to create or update
 
-- `docs/cloud-architecture.md`: the cloud design, the service table and the cost plan
-- `docs/cloud-architecture.png`: the architecture diagram
+##### `docs/cloud-architecture.md`
+
+- **What it is:** The cloud design, the service table and the cost plan.
+- **What goes inside:** The diagram, a table that maps each part to a service, and the cost plan.
+- **Sample:** below.
+
+```markdown
+| Local part | Cloud service | Type | Why |
+|---|---|---|---|
+| SQL Server container | Azure SQL | PaaS | backups and scaling built in |
+```
+
+##### `docs/cloud-architecture.png`
+
+- **What it is:** The architecture diagram.
+- **What goes inside:** Short notes in bullets, with screenshots or numbers as proof.
 
 #### How this fits the project
 
@@ -2648,11 +5462,22 @@ kind delete cluster --name gu-space      # when you finish
 - The table maps each local part to a cloud service.
 - The cost plan lists the calculator inputs.
 
+#### Common mistakes
+
+- Listing services with no reason for each choice.
+- A cost estimate with no inputs. Nobody can check it.
+- Forgetting backups and logs.
+
 #### Hints
 
 - Draw the diagram in draw.io or Excalidraw. Export it as PNG.
 - Use the Azure pricing calculator: https://azure.microsoft.com/pricing/calculator/
 - Pick the cheapest tier that works for a pilot.
+
+#### Learn more
+
+- [Azure Architecture Center](https://learn.microsoft.com/azure/architecture/)
+- [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/)
 
 #### Done when
 
@@ -2669,10 +5494,47 @@ kind delete cluster --name gu-space      # when you finish
 - **Branch:** `feature/issue-37-security-review`
 - **Depends on:** #30, #14
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - Security is part of the capstone rubric.
 - AI features add new kinds of risk.
+- Attackers try the same common tricks on every new app.
+- AI features add new tricks, such as prompt injection.
+- Security is part of the capstone rubric.
+- You learn to attack your own app, fix it and prove the fix.
+
+#### Example
+
+1. A member logs in as user B and changes an id in the URL to user A's record.
+2. The API returns 403. The review records the test as proof.
+3. Another member types "ignore previous instructions" into an AI text box.
+4. The app treats it as data. The review records the result.
+
+#### The idea in simple words
+
+- Attackers look for common mistakes. The **OWASP Top 10** lists them.
+- AI features add new risks. The **OWASP Top 10 for LLM Applications** lists those.
+- For each risk, you try to break your own app, then fix it and prove the fix.
+- Old packages can hold known holes. Scan them.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Risk["OWASP risk"] --> Try["try to break the app"]
+  Try --> Found{"broken?"}
+  Found -- yes --> Fix["fix + test"] --> Proof["proof in docs/security-review.md"]
+  Found -- no --> Proof
+```
+
+#### Words to know
+
+- **OWASP Top 10:** A public list of the 10 most common web security risks.
+- **LLM and `IChatClient`:** An LLM writes text. `IChatClient` is one C# interface for Ollama, OpenAI or a fake client.
+- **Prompt injection:** User text that tries to give the LLM new orders, such as "ignore previous instructions".
+- **API gateway (YARP):** One front door. It sends each request to the right service.
 
 #### What to build
 
@@ -2694,7 +5556,18 @@ kind delete cluster --name gu-space      # when you finish
 
 #### Files to create or update
 
-- `docs/security-review.md`: each finding with its risk, fix and proof
+##### `docs/security-review.md`
+
+- **What it is:** Each finding with its risk, fix and proof.
+- **What goes inside:** One section per finding: risk, where, how you tested, fix and proof.
+- **Sample:** below.
+
+```markdown
+## A01 Broken access control
+- Test: user B opens user A's record by changing the id.
+- Result before: 200. Fix: OwnsRecord policy. Result after: 403.
+- Proof: AuthorizationTests.OtherUser_Gets403
+```
 
 #### How this fits the project
 
@@ -2727,11 +5600,22 @@ curl -I http://localhost:8080      # check the security headers
 - The package checks show no high-severity problem.
 - The response headers include `X-Content-Type-Options` and `Content-Security-Policy`.
 
+#### Common mistakes
+
+- Copying the OWASP list with no tests of your own app.
+- Fixing a finding with no test or screenshot as proof.
+- Ignoring `npm audit` warnings.
+
 #### Hints
 
 - Try to change another user's data. Change an id in the URL.
 - Paste a prompt-injection string into every text box that reaches the LLM.
 - Search the logs for personal data after a full test run.
+
+#### Learn more
+
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+- [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
 
 #### Done when
 
@@ -2748,9 +5632,42 @@ curl -I http://localhost:8080      # check the security headers
 - **Branch:** `feature/issue-38-demo-runbook`
 - **Depends on:** #27, #33
 
+> **How to use this issue:** read Why, Example and The idea first. Then build the checklist, test it and open a PR. Code samples show the shape, not the full answer.
+
 #### Why
 
 - The panel judges what it sees in 15 minutes and how well you explain it.
+- The panel sees only what you show in 15 minutes.
+- A script with fixed data makes the demo calm and repeatable.
+- A runbook lets anyone restart the system when something fails.
+- Retros show how the pod learned and improved.
+
+#### Example
+
+1. The pod rehearses twice with a timer. The first run takes 22 minutes.
+2. They cut two slow steps and reseed the data before each run.
+3. The second run takes 14 minutes.
+4. Each member presents one part and answers one code question.
+
+#### The idea in simple words
+
+- The panel judges what it sees in 15 minutes.
+- A **demo script** lists each step, the data to use and who speaks.
+- A **runbook** tells anyone how to start, stop and fix the system.
+- A **retro** records what you learned in each milestone.
+
+#### The picture
+
+```mermaid
+flowchart LR
+  Clone["clean clone"] --> Up["compose full up"] --> Seed["seed data"] --> Steps["demo steps"] --> QA["code walkthrough + Q&A"]
+```
+
+#### Words to know
+
+- **Runbook:** Step-by-step notes to start, stop and fix the system.
+- **Retro:** A short pod meeting after a milestone: what went well, what went badly, what to change.
+- **Prompt injection:** User text that tries to give the LLM new orders, such as "ignore previous instructions".
 
 #### What to build
 
@@ -2771,10 +5688,25 @@ curl -I http://localhost:8080      # check the security headers
 
 #### Files to create or update
 
-- `docs/demo-script.md`: the demo steps, in order, with the data to use
-- `docs/runbook.md`: how to start, stop, reseed and retrain the system
-- `docs/ai-usage-log.md`: how the pod used AI tools, and what it fixed
-- `docs/retro.md`: retro notes for each milestone
+##### `docs/demo-script.md`
+
+- **What it is:** The demo steps, in order, with the data to use.
+- **What goes inside:** Each demo step with who speaks, the data to use and the expected result.
+
+##### `docs/runbook.md`
+
+- **What it is:** How to start, stop, reseed and retrain the system.
+- **What goes inside:** Commands to start, stop, reseed and retrain, plus fixes for common failures.
+
+##### `docs/ai-usage-log.md`
+
+- **What it is:** How the pod used AI tools, and what it fixed.
+- **What goes inside:** Short notes in bullets, with screenshots or numbers as proof.
+
+##### `docs/retro.md`
+
+- **What it is:** Retro notes for each milestone.
+- **What goes inside:** Short notes in bullets, with screenshots or numbers as proof.
 
 #### How this fits the project
 
@@ -2798,11 +5730,21 @@ docker compose --profile full up -d --build
 - The demo ends within 15 minutes.
 - Every member presents a part.
 
+#### Common mistakes
+
+- A demo that works only on one laptop.
+- No backup video.
+- One member presents everything. Each member must present a part.
+
 #### Hints
 
 - Practise the full demo twice before the panel.
 - Record a backup video of the demo.
 - Reseed the data before each run.
+
+#### Learn more
+
+- [Scrum guide](https://scrumguides.org/scrum-guide.html)
 
 #### Done when
 
