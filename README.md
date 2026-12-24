@@ -207,7 +207,7 @@ flowchart LR
 ## Your first day
 
 1. **Install the tools**
-   - Git, the .NET 10 SDK, Node.js 22 LTS and Docker Desktop.
+   - Git, the .NET 10 SDK, Node.js 22.24.0 or later in the 22.x LTS line, and Docker Desktop.
    - Check with `dotnet --version`, `node --version` and `docker --version`.
 2. **Get the code**
    - Run the clone commands below.
