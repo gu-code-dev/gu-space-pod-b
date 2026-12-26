@@ -24,6 +24,14 @@ jobs:
       - run: dotnet format --verify-no-changes --no-restore
       - name: Test with coverage (Testcontainers uses the runner's Docker)
         run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --logger trx --results-directory TestResults
+      - name: Publish backend test summary
+        uses: dorny/test-reporter@v3
+        if: ${{ !cancelled() }}
+        with:
+          name: Backend Test Results
+          path: TestResults/**/*.trx
+          reporter: dotnet-trx
+          fail-on-empty: false
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-results, path: TestResults }
@@ -39,7 +47,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/gu-space-web/package-lock.json
       - run: npm ci
-      # Add `npx ng lint` here after `ng add angular-eslint` (see the CI issue)
+      - run: npx ng lint
       - run: npx ng test --watch=false --browsers=ChromeHeadless
       - run: npx ng build --configuration production
 
